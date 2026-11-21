@@ -29,7 +29,7 @@ export const presenceService = {
     sendCursorMessage: (message: string | null) => void;
     triggerCursorClick: () => void;
     sendReaction?: (emoji: string, origin?: { x: number; y: number }) => void;
-    updateProfile: (name: string, color?: string) => void;
+    updateProfile: (name: string, color?: string, photoURL?: string | null) => void;
     leaveBoard: () => void;
   } {
     let lastCursorUpdate = 0;
@@ -165,14 +165,16 @@ export const presenceService = {
             }
           });
         },
-        updateProfile: (name: string, color?: string) => {
+        updateProfile: (name: string, color?: string, photoURL?: string | null) => {
           if (localUsers[user.uid]) {
             localUsers[user.uid].name = name;
             if (color) localUsers[user.uid].color = color;
+            if (photoURL !== undefined) localUsers[user.uid].photoURL = photoURL;
           }
           broadcastState({
             name,
             ...(color ? { color } : {}),
+            ...(photoURL !== undefined ? { photoURL } : {}),
           });
         },
         leaveBoard: () => {
@@ -382,10 +384,11 @@ export const presenceService = {
           lastSeen: serverTimestamp(),
         }).catch(() => {});
       },
-      updateProfile: (name: string, color?: string) => {
+      updateProfile: (name: string, color?: string, photoURL?: string | null) => {
         update(userRef, {
           name,
           ...(color ? { color } : {}),
+          ...(photoURL !== undefined ? { photoURL } : {}),
         }).catch(() => {});
       },
       leaveBoard: () => {

@@ -596,10 +596,10 @@ export const BoardPage: React.FC = () => {
   };
 
   // Atualização em tempo real do perfil/nome do convidado
-  const handleSaveProfile = async (newName: string, newColor: string) => {
-    await updateGuestProfile(newName, newColor);
+  const handleSaveProfile = async (newName: string, newColor: string, newPhotoURL?: string | null) => {
+    await updateGuestProfile(newName, newColor, newPhotoURL);
     if (presenceControls.current) {
-      presenceControls.current.updateProfile(newName, newColor);
+      presenceControls.current.updateProfile(newName, newColor, newPhotoURL);
     }
   };
 

@@ -14,25 +14,46 @@ import {
 import { auth, googleProvider, isFirebaseConfigured } from '../config/firebase';
 import type { CurrentUser } from '../types/board';
 import { getRandomUserColor } from '../utils/colors';
+import { getRandomPresetAvatar } from '../utils/avatarPresets';
 
 interface AuthContextType {
   currentUser: CurrentUser | null;
   loading: boolean;
   isConfigured: boolean;
   signInWithGoogle: (forceRedirect?: boolean) => Promise<void>;
-  signInAsGuest: (name: string) => Promise<void>;
-  updateGuestProfile: (name: string, color?: string) => Promise<void>;
+  signInAsGuest: (name: string, avatarUrl?: string) => Promise<void>;
+  updateGuestProfile: (name: string, color?: string, photoURL?: string | null) => Promise<void>;
   logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const COLOR_STORAGE_KEY = 'mirio_user_color';
+const AVATAR_STORAGE_KEY = 'mirio_guest_avatar';
 const GUEST_STORAGE_KEY = 'mirio_guest_user';
 const GUEST_UID_ARCHIVE_KEY = 'mirio_guest_uid_archive';
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const pendingGuestNameRef = useRef<string | null>(null);
+
+  const getSavedColor = () => {
+    let color = typeof window !== 'undefined' ? localStorage.getItem(COLOR_STORAGE_KEY) : null;
+    if (!color) {
+      color = getRandomUserColor();
+      if (typeof window !== 'undefined') localStorage.setItem(COLOR_STORAGE_KEY, color);
+    }
+    return color;
+  };
+
+  const getSavedOrRandomAvatar = (): string => {
+    if (typeof window === 'undefined') return getRandomPresetAvatar().url;
+    let avatar = localStorage.getItem(AVATAR_STORAGE_KEY);
+    if (!avatar) {
+      avatar = getRandomPresetAvatar().url;
+      localStorage.setItem(AVATAR_STORAGE_KEY, avatar);
+    }
+    return avatar;
+  };
 
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(() => {
     if (!isFirebaseConfigured || !auth) {
@@ -40,7 +61,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const savedGuest = localStorage.getItem(GUEST_STORAGE_KEY);
       if (savedGuest) {
         try {
-          return JSON.parse(savedGuest);
+          const parsed = JSON.parse(savedGuest);
+          if (!parsed.photoURL) {
+            parsed.photoURL = getSavedOrRandomAvatar();
+          }
+          return parsed;
         } catch {
           return null;
         }
@@ -49,15 +74,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return null;
   });
   const [loading, setLoading] = useState(() => Boolean(isFirebaseConfigured && auth));
-
-  const getSavedColor = () => {
-    let color = localStorage.getItem(COLOR_STORAGE_KEY);
-    if (!color) {
-      color = getRandomUserColor();
-      localStorage.setItem(COLOR_STORAGE_KEY, color);
-    }
-    return color;
-  };
 
   useEffect(() => {
     if (!isFirebaseConfigured || !auth) {
@@ -96,11 +112,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const resolvedName =
               user.displayName ||
               (user.isAnonymous ? pendingGuestNameRef.current || 'Convidado' : 'Usuário');
+            let resolvedPhotoURL = user.photoURL;
+            if (user.isAnonymous && !resolvedPhotoURL) {
+              resolvedPhotoURL = getSavedOrRandomAvatar();
+              updateProfile(user, { photoURL: resolvedPhotoURL }).catch(() => {});
+            }
             setCurrentUser({
               uid: user.uid,
               displayName: resolvedName,
               email: user.email,
-              photoURL: user.photoURL,
+              photoURL: resolvedPhotoURL,
               isAnonymous: user.isAnonymous,
               color,
             });
@@ -182,9 +203,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
   };
 
-  const signInAsGuest = async (name: string) => {
+  const signInAsGuest = async (name: string, avatarUrl?: string) => {
     const trimmedName = name.trim() || 'Convidado';
     const color = getSavedColor();
+    const avatar = avatarUrl !== undefined ? avatarUrl : getSavedOrRandomAvatar();
 
     if (!isFirebaseConfigured || !auth) {
       // Mock local: reutiliza o UID arquivado na máquina para não perder quadros locais após logout
@@ -195,7 +217,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         uid,
         displayName: trimmedName,
         email: null,
-        photoURL: null,
+        photoURL: avatar,
         isAnonymous: true,
         color,
       };
@@ -210,13 +232,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const userCredential = await signInAnonymously(auth);
       await updateProfile(userCredential.user, {
         displayName: trimmedName,
+        photoURL: avatar,
       });
 
       setCurrentUser({
         uid: userCredential.user.uid,
         displayName: trimmedName,
         email: null,
-        photoURL: null,
+        photoURL: avatar,
         isAnonymous: true,
         color,
       });
@@ -225,15 +248,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const updateGuestProfile = async (name: string, color?: string) => {
+  const updateGuestProfile = async (name: string, color?: string, photoURL?: string | null) => {
     if (!currentUser) return;
 
     const isGoogleAccount = !currentUser.isAnonymous;
     const effectiveName = isGoogleAccount ? currentUser.displayName : (name.trim() || currentUser.displayName);
     const userColor = color || currentUser.color || getSavedColor();
+    const effectivePhotoURL = photoURL !== undefined ? photoURL : currentUser.photoURL;
 
     if (color) {
       localStorage.setItem(COLOR_STORAGE_KEY, color);
+    }
+
+    if (photoURL !== undefined && !isGoogleAccount) {
+      if (photoURL) {
+        localStorage.setItem(AVATAR_STORAGE_KEY, photoURL);
+      } else {
+        localStorage.removeItem(AVATAR_STORAGE_KEY);
+      }
     }
 
     if (!isFirebaseConfigured || !auth || !auth.currentUser) {
@@ -241,16 +273,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         ...currentUser,
         displayName: effectiveName,
         color: userColor,
+        photoURL: effectivePhotoURL,
       };
       localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify(updatedUser));
       setCurrentUser(updatedUser);
       return;
     }
 
-    if (!isGoogleAccount && effectiveName !== currentUser.displayName) {
+    if (!isGoogleAccount && (effectiveName !== currentUser.displayName || photoURL !== undefined)) {
       try {
         await updateProfile(auth.currentUser, {
-          displayName: effectiveName,
+          ...(effectiveName !== currentUser.displayName ? { displayName: effectiveName } : {}),
+          ...(photoURL !== undefined ? { photoURL: photoURL || '' } : {}),
         });
       } catch (err) {
         console.warn('Erro ao atualizar perfil no Firebase Auth:', err);
@@ -263,6 +297,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             ...prev,
             displayName: effectiveName,
             color: userColor,
+            photoURL: effectivePhotoURL,
           }
         : null
     );
