@@ -17,12 +17,17 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { CurrentUser } from '@/types/board';
 import { USER_COLOR_PRESETS, getContrastTextColor } from '@/utils/colors';
+import {
+  PRESET_AVATARS,
+  extractBotIdFromUrl,
+  type AvatarPreset,
+} from '@/utils/avatarPresets';
 
 interface EditProfileModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   currentUser: CurrentUser;
-  onSave: (newName: string, newColor: string) => Promise<void> | void;
+  onSave: (newName: string, newColor: string, newPhotoURL?: string | null) => Promise<void> | void;
 }
 
 export const EditProfileModal: React.FC<EditProfileModalProps> = ({
@@ -33,6 +38,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
 }) => {
   const [name, setName] = useState(currentUser.displayName || '');
   const [color, setColor] = useState(currentUser.color || USER_COLOR_PRESETS[10].value);
+  const [selectedAvatar, setSelectedAvatar] = useState<string | null>(currentUser.photoURL || null);
   const [isSaving, setIsSaving] = useState(false);
   const [prevOpen, setPrevOpen] = useState(open);
 
@@ -42,11 +48,21 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     if (open) {
       setName(currentUser.displayName || '');
       setColor(currentUser.color || USER_COLOR_PRESETS[10].value);
+      setSelectedAvatar(currentUser.photoURL || null);
       setIsSaving(false);
     }
   }
 
   const isGoogleUser = !currentUser.isAnonymous;
+  const selectedBotId = extractBotIdFromUrl(selectedAvatar);
+
+  const handleSelectBot = (preset: AvatarPreset) => {
+    setSelectedAvatar(preset.url);
+  };
+
+  const handleColorChange = (newColor: string) => {
+    setColor(newColor);
+  };
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -57,7 +73,11 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
 
     try {
       setIsSaving(true);
-      await onSave(isGoogleUser ? currentUser.displayName : trimmed, color);
+      await onSave(
+        isGoogleUser ? currentUser.displayName : trimmed,
+        color,
+        isGoogleUser ? currentUser.photoURL : selectedAvatar
+      );
       onOpenChange(false);
     } catch (err) {
       console.error('Erro ao salvar perfil:', err);
@@ -67,10 +87,14 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   };
 
   const trimmedName = isGoogleUser ? currentUser.displayName : name.trim();
+  const effectivePhotoURL = isGoogleUser ? currentUser.photoURL : selectedAvatar;
+  const initial = (trimmedName || 'Você').charAt(0).toUpperCase();
+
   const hasChanges = isGoogleUser
     ? color.toLowerCase() !== (currentUser.color || '').toLowerCase()
-    : trimmedName !== currentUser.displayName || color.toLowerCase() !== (currentUser.color || '').toLowerCase();
-  const initial = (trimmedName || 'Você').charAt(0).toUpperCase();
+    : trimmedName !== currentUser.displayName ||
+      color.toLowerCase() !== (currentUser.color || '').toLowerCase() ||
+      selectedAvatar !== (currentUser.photoURL || null);
 
   const isPresetColor = USER_COLOR_PRESETS.some(
     (c) => c.value.toLowerCase() === color.toLowerCase()
@@ -78,38 +102,38 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
 
   return (
     <ResponsiveModalRoot open={open} onOpenChange={onOpenChange}>
-      <ResponsiveModalContent className="sm:max-w-[440px] p-6 rounded-2xl shadow-xl border-border bg-card">
+      <ResponsiveModalContent className="sm:max-w-[460px] p-6 rounded-2xl shadow-xl border-border bg-card">
         <DialogHeader className="space-y-1.5 text-left">
           <div className="flex items-center gap-2">
             <div className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <User className="size-4" />
             </div>
             <DialogTitle className="text-base font-bold text-foreground">
-              {isGoogleUser ? 'Personalizar Cor do Cursor' : 'Personalizar Perfil de Convidado'}
+              {isGoogleUser ? 'Personalizar Cor do Cursor' : 'Personalizar Perfil & Avatar'}
             </DialogTitle>
           </div>
           <DialogDescription className="text-xs text-muted-foreground">
             {isGoogleUser
               ? 'Escolha sua cor exclusiva de presença e cursor para se destacar no quadro. Seu nome e foto são mantidos pela sua Conta Google.'
-              : 'Personalize seu nome de exibição e cor de cursor para colaborar em tempo real com a equipe no quadro.'}
+              : 'Escolha seu avatar e personalize seu nome e cor de presença no quadro.'}
           </DialogDescription>
         </DialogHeader>
 
         {/* Pré-visualização ao vivo do Avatar e Cursor */}
         <div className="p-3.5 rounded-xl border border-border/80 bg-muted/30 flex items-center gap-3">
-          <Avatar className="size-11 ring-2 ring-background shadow-xs transition-transform">
-            {currentUser.photoURL ? (
+          <Avatar className="size-14 sm:size-15 ring-2 ring-background shadow-xs transition-transform">
+            {effectivePhotoURL ? (
               <AvatarImage
-                src={currentUser.photoURL}
+                src={effectivePhotoURL}
                 alt={trimmedName}
                 referrerPolicy="no-referrer"
               />
             ) : null}
             <AvatarFallback
               className="text-white text-base font-bold transition-colors"
-              style={{ 
+              style={{
                 backgroundColor: color,
-                color: getContrastTextColor(color)
+                color: getContrastTextColor(color),
               }}
             >
               {initial}
@@ -138,7 +162,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             </div>
             <p className="text-[11px] text-muted-foreground flex items-center gap-1">
               <Sparkles className="size-3 text-amber-500 shrink-0" />
-              <span>Cor ativa no cursor e notas colaborativas</span>
+              <span>Avatar e cor ativos na presença e no cursor</span>
             </p>
           </div>
         </div>
@@ -169,6 +193,88 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             </div>
           )}
 
+          {/* Seletor de Avatares no estilo OpenBot / GrokBot (Exclusivo para Convidados) */}
+          {!isGoogleUser && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <Sparkles className="size-3.5 text-primary" />
+                  <span>Avatar (17 Opções)</span>
+                </label>
+                {selectedAvatar && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedAvatar(null)}
+                    className="text-[11px] text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+                  >
+                    Usar inicial com cor
+                  </button>
+                )}
+              </div>
+
+              {/* Grid dos 17 Avatares com cores fixas e inicial clássica */}
+              <div className="p-3 rounded-xl border border-border/60 bg-muted/20">
+                <div className="grid grid-cols-6 gap-2 sm:gap-2.5">
+                  {/* Opção Clássica: Apenas Inicial com cor sólida */}
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedAvatar(null)}
+                        className={`size-11 sm:size-12 rounded-full flex items-center justify-center font-bold text-sm cursor-pointer border transition-[transform,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-95 ${
+                          selectedAvatar === null
+                            ? 'ring-2 ring-primary ring-offset-2 ring-offset-background scale-105 shadow-xs'
+                            : 'border-border/70 hover:scale-105 opacity-80 hover:opacity-100'
+                        }`}
+                        style={{
+                          backgroundColor: color,
+                          color: getContrastTextColor(color),
+                        }}
+                        aria-label="Usar inicial do nome com cor sólida"
+                      >
+                        {selectedAvatar === null ? <Check className="size-4 stroke-[3]" /> : initial}
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent side="top">Inicial clássica ({initial})</TooltipContent>
+                  </Tooltip>
+
+                  {/* 17 Avatares com cores fixas de assinatura */}
+                  {PRESET_AVATARS.map((preset) => {
+                    const isSelected = selectedBotId === preset.id || selectedAvatar === preset.url;
+                    return (
+                      <Tooltip key={preset.id}>
+                        <TooltipTrigger asChild>
+                          <button
+                            type="button"
+                            onClick={() => handleSelectBot(preset)}
+                            className={`relative size-11 sm:size-12 rounded-full p-0.5 cursor-pointer border transition-[transform,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-95 ${
+                              isSelected
+                                ? 'ring-2 ring-primary ring-offset-2 ring-offset-background scale-105 shadow-xs border-transparent'
+                                : 'border-border/70 hover:scale-105 hover:border-border'
+                            }`}
+                            aria-label={`Selecionar avatar ${preset.name}`}
+                          >
+                            <img
+                              src={preset.url}
+                              alt={preset.name}
+                              className="size-full rounded-full object-cover select-none"
+                            />
+                            {isSelected && (
+                              <span className="absolute -top-0.5 -right-0.5 size-4 bg-primary text-primary-foreground rounded-full flex items-center justify-center shadow-xs">
+                                <Check className="size-2.5 stroke-[3]" />
+                              </span>
+                            )}
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent side="top">{preset.name}</TooltipContent>
+                      </Tooltip>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Seletor de Cores do Cursor (Paleta expandida + Cores personalizadas) */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
@@ -195,7 +301,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                       <TooltipTrigger asChild>
                         <button
                           type="button"
-                          onClick={() => setColor(c.value)}
+                          onClick={() => handleColorChange(c.value)}
                           className={`size-7 sm:size-7.5 rounded-lg transition-[transform,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] flex items-center justify-center cursor-pointer border active:scale-[0.93] ${
                             isSelected
                               ? 'ring-2 ring-primary ring-offset-2 ring-offset-background scale-110 shadow-xs'
@@ -234,7 +340,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                       <input
                         type="color"
                         value={color.startsWith('#') && color.length === 7 ? color : '#3b82f6'}
-                        onChange={(e) => setColor(e.target.value)}
+                        onChange={(e) => handleColorChange(e.target.value)}
                         className="sr-only"
                       />
                     </label>
@@ -263,7 +369,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                     maxLength={6}
                     onChange={(e) => {
                       const clean = e.target.value.replace(/[^0-9a-fA-F]/g, '');
-                      setColor(`#${clean}`);
+                      handleColorChange(`#${clean}`);
                     }}
                     className="h-6 w-18 px-1.5 text-[10px] font-mono font-semibold uppercase bg-background rounded-md text-center"
                     placeholder="HEX"

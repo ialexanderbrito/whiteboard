@@ -7,7 +7,6 @@ import {
   MessageSquare,
   Search,
   Edit2,
-  UserPen,
   Layers
 } from '@/components/ui/icons';
 import type { Board, CurrentUser, UserPresence } from '../../types/board';
@@ -16,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { BuyMeACoffeeModal } from '@/components/layout/BuyMeACoffeeModal';
 import { MirioLogo } from '@/components/layout/MirioLogo';
 import { ShareModal } from '@/components/whiteboard/ShareModal';
@@ -122,6 +122,15 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
   const isShareModalOpen = controlledShareOpen !== undefined ? controlledShareOpen : internalShareOpen;
   const setIsShareModalOpen =
     controlledShareOpen !== undefined ? (setControlledShareOpen || (() => {})) : setInternalShareOpen;
+
+  const [isCollaboratorsOpen, setIsCollaboratorsOpen] = useState(false);
+  const [collaboratorsSearch, setCollaboratorsSearch] = useState('');
+
+  const filteredRemoteUsers = useMemo(() => {
+    if (!collaboratorsSearch.trim()) return remoteUsers;
+    const q = collaboratorsSearch.toLowerCase();
+    return remoteUsers.filter((u) => (u.name || 'Colega').toLowerCase().includes(q));
+  }, [remoteUsers, collaboratorsSearch]);
 
   const pendingJoinRequestsCount = useMemo(() => {
     if (!board?.joinRequests) return 0;
@@ -244,119 +253,246 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
           onOpenChange={setControlledCoffeeOpen}
         />
 
-        {/* Avatares dos Usuários Conectados com Modo Seguir Cursor */}
-        <div className="flex items-center bg-background/80 dark:bg-card/80 backdrop-blur-md px-2 py-1 rounded-lg shadow-xs border border-border gap-1">
-          {/* Avatar do próprio usuário (usuário Google exibe foto de perfil; convidados podem trocar nome) */}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                onClick={onOpenEditProfile}
-                className="relative group rounded-full focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 active:scale-95 transition-transform cursor-pointer"
-                aria-label={currentUser.isAnonymous ? "Trocar meu nome e cor" : "Personalizar cor do cursor"}
-              >
-                <Avatar className="size-6 text-[10px]">
-                  {currentUser.photoURL ? (
-                    <AvatarImage
-                      src={currentUser.photoURL}
-                      alt={currentUser.displayName || 'Você'}
-                      referrerPolicy="no-referrer"
-                    />
-                  ) : null}
-                  <AvatarFallback
-                    className="text-white font-medium group-hover:brightness-90 transition-all"
-                    style={{ backgroundColor: currentUser.color || '#3b82f6' }}
-                  >
-                    {(currentUser.displayName || 'Você').charAt(0).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                {/* Indicador sutil de edição apenas para convidados que podem trocar nome */}
-                {currentUser.isAnonymous && (
-                  <span className="absolute -bottom-0.5 -right-0.5 size-2.5 bg-background text-primary border border-border rounded-full flex items-center justify-center opacity-85 group-hover:opacity-100 transition-opacity">
-                    <Edit2 className="size-1.5" />
-                  </span>
-                )}
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p className="font-semibold">{currentUser.displayName || 'Você'}</p>
-              <p className="text-[10px] text-muted-foreground">
-                {currentUser.isAnonymous
-                  ? 'Convidado • Clique para trocar seu nome'
-                  : 'Conta Google • Clique para alterar cor do cursor'}
-              </p>
-            </TooltipContent>
-          </Tooltip>
-
-          {/* Rótulo de convidado clicável para acesso rápido e imediato */}
-          {currentUser.isAnonymous && onOpenEditProfile && (
+        {/* Avatares dos Usuários Conectados com Facepile Agrupado e Modo Seguir Cursor */}
+        <div className="flex items-center bg-background/80 dark:bg-card/80 backdrop-blur-md px-1.5 py-1 rounded-lg shadow-xs border border-border">
+          <div className="flex items-center -space-x-1.5 focus-within:z-10">
+            {/* Avatar do próprio usuário (usuário Google exibe foto; convidado exibe avatar/inicial com atalho de edição) */}
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
                   type="button"
                   onClick={onOpenEditProfile}
-                  className="hidden sm:flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground px-1.5 py-0.5 rounded hover:bg-muted/70 transition cursor-pointer max-w-[110px]"
+                  className="relative group rounded-full focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 ring-2 ring-background hover:z-20 hover:scale-110 active:scale-95 transition-transform duration-150 cursor-pointer"
+                  aria-label={currentUser.isAnonymous ? "Trocar meu nome, avatar e cor" : "Personalizar cor do cursor"}
                 >
-                  <span className="truncate">{currentUser.displayName}</span>
-                  <UserPen className="size-3 text-primary shrink-0" />
+                  <Avatar className="size-7 text-[11px]">
+                    {currentUser.photoURL ? (
+                      <AvatarImage
+                        src={currentUser.photoURL}
+                        alt={currentUser.displayName || 'Você'}
+                        referrerPolicy="no-referrer"
+                      />
+                    ) : null}
+                    <AvatarFallback
+                      className="text-white font-medium group-hover:brightness-90 transition-all"
+                      style={{ backgroundColor: currentUser.color || '#3b82f6' }}
+                    >
+                      {(currentUser.displayName || 'Você').charAt(0).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  {/* Indicador sutil de edição apenas para convidados */}
+                  {currentUser.isAnonymous && (
+                    <span className="absolute -bottom-0.5 -right-0.5 size-2.5 bg-background text-primary border border-border rounded-full flex items-center justify-center opacity-85 group-hover:opacity-100 transition-opacity">
+                      <Edit2 className="size-1.5" />
+                    </span>
+                  )}
                 </button>
               </TooltipTrigger>
-              <TooltipContent>Clique para trocar seu nome de convidado</TooltipContent>
+              <TooltipContent>
+                <p className="font-semibold">{currentUser.displayName || 'Você'} (Você)</p>
+                <p className="text-[10px] text-muted-foreground">
+                  {currentUser.isAnonymous
+                    ? 'Convidado • Clique para editar nome, avatar e cor'
+                    : 'Conta Google • Clique para alterar cor do cursor'}
+                </p>
+              </TooltipContent>
             </Tooltip>
-          )}
 
-          {/* Avatares dos colegas online clicáveis para seguir */}
-          {remoteUsers.slice(0, 4).map((user, index) => {
-            const isBeingFollowed = followingUserId === user.userId;
-            const userName = user.name || 'Colega';
-            const userKey = user.userId || `remote-user-${index}`;
-            return (
-              <Tooltip key={userKey}>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={() => onFollowUser(user.userId, userName)}
-                    className={`relative rounded-full transition-transform hover:scale-105 active:scale-95 cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 ${
-                      isBeingFollowed ? 'ring-2 ring-emerald-500' : ''
-                    }`}
-                  >
-                    <Avatar className="size-6 text-[10px]">
-                      {user.photoURL ? (
-                        <AvatarImage
-                          src={user.photoURL}
-                          alt={userName}
-                          referrerPolicy="no-referrer"
-                        />
-                      ) : null}
-                      <AvatarFallback
-                        className="text-white font-medium"
-                        style={{ backgroundColor: user.color || '#3b82f6' }}
+            {/* Avatares dos colegas online (máximo de 4 visíveis na barra superior) */}
+            {remoteUsers.slice(0, 4).map((user, index) => {
+              const isBeingFollowed = followingUserId === user.userId;
+              const userName = user.name || 'Colega';
+              const userKey = user.userId || `remote-user-${index}`;
+              return (
+                <Tooltip key={userKey}>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={() => onFollowUser(user.userId, userName)}
+                      className={`relative rounded-full ring-2 ring-background transition-transform duration-150 hover:z-20 hover:scale-110 active:scale-95 cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 ${
+                        isBeingFollowed ? 'ring-2 !ring-emerald-500 scale-105 z-10' : ''
+                      }`}
+                      aria-label={`Seguir cursor de ${userName}`}
+                    >
+                      <Avatar className="size-7 text-[11px]">
+                        {user.photoURL ? (
+                          <AvatarImage
+                            src={user.photoURL}
+                            alt={userName}
+                            referrerPolicy="no-referrer"
+                          />
+                        ) : null}
+                        <AvatarFallback
+                          className="text-white font-medium"
+                          style={{ backgroundColor: user.color || '#3b82f6' }}
+                        >
+                          {userName.charAt(0).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      {isBeingFollowed && (
+                        <span className="absolute -bottom-0.5 -right-0.5 size-2.5 bg-emerald-500 text-white flex items-center justify-center rounded-full shadow-xs">
+                          <Eye className="size-1.5" />
+                        </span>
+                      )}
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>
+                      {isBeingFollowed ? 'Seguindo ' : 'Clique para seguir '}
+                      <strong>{userName}</strong>
+                    </p>
+                  </TooltipContent>
+                </Tooltip>
+              );
+            })}
+
+            {/* Botão Interativo "+N" com Popover de Participantes & Seguir Cursor */}
+            {remoteUsers.length > 4 && (
+              <Popover open={isCollaboratorsOpen} onOpenChange={setIsCollaboratorsOpen}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        className="relative size-7 rounded-full bg-muted hover:bg-muted/80 text-foreground flex items-center justify-center text-[11px] font-semibold ring-2 ring-background border border-border cursor-pointer transition-transform duration-150 hover:z-20 hover:scale-110 active:scale-95 focus:outline-none focus:ring-2 focus:ring-primary"
+                        aria-label={`Ver mais ${remoteUsers.length - 4} participantes`}
                       >
-                        {userName.charAt(0).toUpperCase()}
-                      </AvatarFallback>
-                    </Avatar>
-                    {isBeingFollowed && (
-                      <span className="absolute -bottom-0.5 -right-0.5 size-3 bg-emerald-500 text-white flex items-center justify-center rounded-full shadow-xs">
-                        <Eye className="size-2" />
-                      </span>
-                    )}
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>
-                    {isBeingFollowed ? 'Seguindo ' : 'Clique para seguir '}
-                    <strong>{userName}</strong>
-                  </p>
-                </TooltipContent>
-              </Tooltip>
-            );
-          })}
+                        +{remoteUsers.length - 4}
+                      </button>
+                    </PopoverTrigger>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    Ver todos os {remoteUsers.length + 1} participantes
+                  </TooltipContent>
+                </Tooltip>
 
-          {remoteUsers.length > 4 && (
-            <div className="size-6 rounded-full bg-muted text-muted-foreground flex items-center justify-center text-[10px] font-medium border border-border">
-              +{remoteUsers.length - 4}
-            </div>
-          )}
+                <PopoverContent
+                  align="end"
+                  sideOffset={8}
+                  className="w-64 p-2 rounded-xl border-border bg-card/95 backdrop-blur-md shadow-xl"
+                >
+                  <div className="flex items-center justify-between px-2 py-1.5 border-b border-border/50 mb-1">
+                    <span className="text-xs font-semibold text-foreground">Participantes</span>
+                    <Badge variant="secondary" className="text-[10px] py-0 px-1.5 font-medium">
+                      {remoteUsers.length + 1} online
+                    </Badge>
+                  </div>
+
+                  {/* Campo de Busca Rápida se houver muitos participantes */}
+                  {remoteUsers.length > 5 && (
+                    <div className="relative mb-1.5 px-1">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3 text-muted-foreground" />
+                      <Input
+                        type="text"
+                        placeholder="Filtrar participante..."
+                        value={collaboratorsSearch}
+                        onChange={(e) => setCollaboratorsSearch(e.target.value)}
+                        className="h-7 pl-7 text-xs rounded-lg bg-background"
+                      />
+                    </div>
+                  )}
+
+                  {/* Lista Minimalista de Participantes */}
+                  <div className="max-h-60 overflow-y-auto space-y-0.5 pr-0.5">
+                    {/* Linha do próprio usuário */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsCollaboratorsOpen(false);
+                        onOpenEditProfile?.();
+                      }}
+                      className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-left text-xs transition-colors hover:bg-muted/70 active:scale-[0.98] cursor-pointer group"
+                    >
+                      <Avatar className="size-7 text-[11px] shrink-0">
+                        {currentUser.photoURL ? (
+                          <AvatarImage
+                            src={currentUser.photoURL}
+                            alt={currentUser.displayName || 'Você'}
+                            referrerPolicy="no-referrer"
+                          />
+                        ) : null}
+                        <AvatarFallback
+                          className="text-white font-medium"
+                          style={{ backgroundColor: currentUser.color || '#3b82f6' }}
+                        >
+                          {(currentUser.displayName || 'Você').charAt(0).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span className="truncate flex-1 font-medium text-foreground">
+                        {currentUser.displayName || 'Você'}
+                      </span>
+                      <Badge variant="outline" className="text-[9px] py-0 px-1 font-normal text-muted-foreground shrink-0">
+                        Você
+                      </Badge>
+                    </button>
+
+                    {/* Linhas dos demais colaboradores online */}
+                    {filteredRemoteUsers.map((user, idx) => {
+                      const isBeingFollowed = followingUserId === user.userId;
+                      const userName = user.name || 'Colega';
+                      return (
+                        <button
+                          key={user.userId || `popover-user-${idx}`}
+                          type="button"
+                          onClick={() => {
+                            onFollowUser(user.userId, userName);
+                            setIsCollaboratorsOpen(false);
+                          }}
+                          className={`w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-left text-xs transition-colors hover:bg-muted/70 active:scale-[0.98] cursor-pointer group ${
+                            isBeingFollowed
+                              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold'
+                              : 'text-foreground'
+                          }`}
+                        >
+                          <div className="relative shrink-0">
+                            <Avatar className="size-7 text-[11px]">
+                              {user.photoURL ? (
+                                <AvatarImage
+                                  src={user.photoURL}
+                                  alt={userName}
+                                  referrerPolicy="no-referrer"
+                                />
+                              ) : null}
+                              <AvatarFallback
+                                className="text-white font-medium"
+                                style={{ backgroundColor: user.color || '#3b82f6' }}
+                              >
+                                {userName.charAt(0).toUpperCase()}
+                              </AvatarFallback>
+                            </Avatar>
+                            {isBeingFollowed && (
+                              <span className="absolute -bottom-0.5 -right-0.5 size-2 bg-emerald-500 text-white flex items-center justify-center rounded-full shadow-xs">
+                                <Eye className="size-1.5" />
+                              </span>
+                            )}
+                          </div>
+                          <span className="truncate flex-1 font-medium">
+                            {userName}
+                          </span>
+                          {isBeingFollowed ? (
+                            <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium shrink-0 flex items-center gap-1">
+                              <Eye className="size-3" />
+                              Seguindo
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                              Seguir
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+
+                    {filteredRemoteUsers.length === 0 && (
+                      <p className="text-[11px] text-muted-foreground text-center py-2">
+                        Nenhum participante encontrado
+                      </p>
+                    )}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            )}
+          </div>
         </div>
 
         {/* Painel de Camadas (toggle) */}
