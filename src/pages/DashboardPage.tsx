@@ -63,6 +63,7 @@ import {
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { BuyMeACoffeeModal } from '@/components/layout/BuyMeACoffeeModal';
 import { MirioLogo } from '@/components/layout/MirioLogo';
+import { Footer } from '@/components/layout/Footer';
 import { BoardPasswordSettingsModal } from '@/components/whiteboard/BoardPasswordSettingsModal';
 import { BoardPermissionsModal } from '@/components/whiteboard/BoardPermissionsModal';
 import { 
@@ -1336,6 +1337,9 @@ export const DashboardPage: React.FC = () => {
           </div>
         )}
       </main>
+
+      {/* Rodapé Oficial Mirio */}
+      <Footer variant="flow" />
 
       {/* Diálogo de Confirmação de Exclusão ou Remoção */}
       <AlertDialog open={Boolean(boardToDelete)} onOpenChange={(open) => !open && setBoardToDelete(null)}>

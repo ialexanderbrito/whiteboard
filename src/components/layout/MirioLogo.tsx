@@ -10,7 +10,7 @@ export interface MirioLogoProps extends React.ImgHTMLAttributes<HTMLImageElement
 export const MirioLogo: React.FC<MirioLogoProps> = ({
   variant = 'full',
   className,
-  alt = 'Mirio',
+  alt = 'mirio',
   ...props
 }) => {
   if (variant === 'compact') {

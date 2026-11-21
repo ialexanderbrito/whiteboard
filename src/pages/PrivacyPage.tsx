@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { MirioLogo } from '@/components/layout/MirioLogo';
+import { Footer } from '@/components/layout/Footer';
 
 const sections = [
   ['01', 'Dados que coletamos', 'dados'],
@@ -142,10 +143,7 @@ export const PrivacyPage: React.FC = () => (
         </div>
       </main>
 
-      <footer className="flex flex-col gap-1 border-t border-border py-5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-        <span>MIRIO // REALTIME COLLABORATIVE WHITEBOARD</span>
-        <span>Documento público · versão 1.0</span>
-      </footer>
+      <Footer variant="flow" contextText="DOCUMENTO PÚBLICO • VERSÃO 1.0" className="px-0 sm:px-0" />
     </div>
   </div>
 );

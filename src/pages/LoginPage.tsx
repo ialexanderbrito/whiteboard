@@ -6,6 +6,7 @@ import { LoginBoardShowcase } from '@/components/auth/LoginBoardShowcase';
 import { MirioLogo } from '@/components/layout/MirioLogo';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { BuyMeACoffeeModal } from '@/components/layout/BuyMeACoffeeModal';
+import { Footer } from '@/components/layout/Footer';
 import { sanitizeRedirectPath } from '../utils/security';
 
 export const LoginPage: React.FC = () => {
@@ -45,9 +46,6 @@ export const LoginPage: React.FC = () => {
           >
             <MirioLogo variant="full" className="h-6 sm:h-7 w-auto" />
           </button>
-          <span className="hidden sm:inline-block rounded border border-border px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground uppercase tracking-widest">
-            Workspace // Entrar
-          </span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -116,14 +114,8 @@ export const LoginPage: React.FC = () => {
         </div>
       </main>
 
-      {/* Rodapé Minimalista */}
-      <footer className="relative z-10 flex h-9 w-full shrink-0 items-center justify-between px-4 sm:px-8 border-t border-border/40 text-[11px] text-muted-foreground font-mono">
-        <span>MIRIO // REALTIME COLLABORATIVE WHITEBOARD</span>
-        <span className="flex items-center gap-3">
-          <a href="/privacy" className="hover:text-foreground transition-colors">PRIVACIDADE</a>
-          <span className="hidden sm:inline">AUTENTICAÇÃO • WORKSPACE EM TEMPO REAL</span>
-        </span>
-      </footer>
+      {/* Rodapé Oficial Mirio */}
+      <Footer />
     </div>
   );
 };

@@ -5,6 +5,7 @@ import { boardService } from '../services/boardService';
 import { MirioLogo } from '@/components/layout/MirioLogo';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { BuyMeACoffeeModal } from '@/components/layout/BuyMeACoffeeModal';
+import { Footer } from '@/components/layout/Footer';
 import { NotFoundBoardShowcase } from '@/components/whiteboard/NotFoundBoardShowcase';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
@@ -351,11 +352,8 @@ export const NotFoundPage: React.FC<NotFoundPageProps> = ({
         </div>
       </main>
 
-      {/* Rodapé Minimalista */}
-      <footer className="relative z-10 flex h-12 w-full shrink-0 items-center justify-between px-4 sm:px-8 border-t border-border/40 text-xs text-muted-foreground font-mono">
-        <span>MIRIO // REALTIME COLLABORATIVE WHITEBOARD</span>
-        <span className="hidden sm:inline">ERRO 404 • COORDENADA INEXISTENTE</span>
-      </footer>
+      {/* Rodapé Oficial Mirio */}
+      <Footer contextText="ERRO 404 • COORDENADA INEXISTENTE" />
     </div>
   );
 };
