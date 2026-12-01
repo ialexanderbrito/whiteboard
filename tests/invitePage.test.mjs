@@ -3,79 +3,56 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
-test('InvitePage: dedicated invite screen in the login 2-grid pattern', () => {
+test('InvitePage: editorial horizontal invitation pass (Cartão) with real snapshot & auth', () => {
   const filePath = path.resolve('src/pages/InvitePage.tsx');
   assert.ok(fs.existsSync(filePath), 'InvitePage.tsx must exist as a dedicated route');
 
   const content = fs.readFileSync(filePath, 'utf-8');
 
-  // Padrão do login: grid de 12 colunas (vitrine à esquerda, card à direita)
-  assert.ok(content.includes('lg:grid-cols-12'), 'InvitePage must keep the login two-column grid pattern');
-  assert.ok(content.includes('lg:col-span-7'), 'InvitePage showcase must occupy the left columns');
-  assert.ok(content.includes('lg:col-span-5'), 'InvitePage card must occupy the right columns');
+  // Busca o snapshot público real (nome do anfitrião, título e atualização)
+  assert.ok(content.includes('getInviteSnapshot'), 'InvitePage must fetch the real invite snapshot');
+  assert.ok(content.includes('InviteCard'), 'InvitePage must render the horizontal InviteCard pass');
+  assert.ok(!content.includes('InviteBoardShowcase'), 'InvitePage must not render the old simulated board showcase');
 
-  // Chamado pessoal com o NOME REAL do dono do quadro (fallback genérico sem snapshot)
-  assert.ok(content.includes('te chamou para entrar na sala'), 'InvitePage headline must frame the invite as a personal call to a room');
-  assert.ok(content.includes('getInviteSnapshot'), 'InvitePage must fetch the real invite snapshot (host name + board title)');
-  assert.ok(content.includes('#b/'), 'InvitePage must reference the shared board address');
+  // Identidade editorial de convite (caminho no header, reveal e rodapé oficial)
+  assert.ok(content.includes('/ invite /'), 'InvitePage header must display the invite route breadcrumb');
+  assert.ok(content.includes('CONVITE • SALA EM TEMPO REAL'), 'InvitePage footer must carry the invite context');
+  assert.ok(content.includes('invite-reveal'), 'InvitePage must use the invite reveal animation');
 
-  // Identidade própria de convite (badge e rodapé)
-  assert.ok(content.includes('Convite // Sala Aberta'), 'InvitePage header badge must say invite');
-  assert.ok(content.includes('CONVITE • SALA EM TEMPO REAL'), 'InvitePage footer must say invite');
-
-  // Prova do valor antes do pedido: quadro ao vivo à esquerda, card à direita
-  assert.ok(content.includes('InviteBoardShowcase'), 'InvitePage must embed the live board showcase');
-  assert.ok(content.includes('InviteCard'), 'InvitePage must embed the invite card');
-  assert.ok(content.includes('invite-reveal'), 'InvitePage must use staggered entrance animation');
-
-  // Mesma mecânica de autenticação do login (Google com user gesture + convidado)
+  // Mecânica de autenticação preservada (Google com user gesture + convidado)
   assert.ok(content.includes('signInWithGoogle'), 'InvitePage must support Google sign-in');
   assert.ok(content.includes('signInAsGuest'), 'InvitePage must support guest sign-in');
   assert.ok(content.includes('mirio_auth_redirect'), 'InvitePage must persist redirect for Google flow');
 
-  // Encaixe em tela única
+  // Encaixe em viewport completo
   assert.ok(content.includes('h-screen') || content.includes('100dvh'), 'InvitePage must fit viewport height');
-  assert.ok(content.includes('overflow-hidden'), 'InvitePage must clip vertical overflow');
+  assert.ok(content.includes('overflow-hidden'), 'InvitePage outer shell must clip page overflow');
 });
 
-test('InviteCard: personal call with real host, no decorative accent strip', () => {
+test('InviteCard: two-column horizontal pass with truthful room data and dual entry', () => {
   const filePath = path.resolve('src/components/auth/InviteCard.tsx');
   assert.ok(fs.existsSync(filePath), 'InviteCard.tsx must exist');
 
   const content = fs.readFileSync(filePath, 'utf-8');
 
-  // Chamada com o nome real do anfitrião (quando o snapshot existe)
-  assert.ok(content.includes('te chamou para o quadro'), 'InviteCard must show who made the call');
+  // Layout editorial em duas colunas (dossiê à esquerda, porta à direita)
+  assert.ok(content.includes('md:grid-cols-12'), 'InviteCard must use a 12-column horizontal pass layout on desktop');
+  assert.ok(content.includes('md:col-span-7'), 'InviteCard left dossier must occupy 7 columns');
+  assert.ok(content.includes('md:col-span-5'), 'InviteCard right entry door must occupy 5 columns');
+
+  // Dados reais do anfitrião e do quadro (sem participantes fictícios)
   assert.ok(content.includes('hostName'), 'InviteCard must accept the real host name');
-  assert.ok(content.includes('na sala'), 'InviteCard must show the host is in the room right now');
-  assert.ok(content.includes('Entrar na sala'), 'InviteCard CTA must say join the room (not the workspace)');
+  assert.ok(content.includes('boardTitle'), 'InviteCard must accept the real board title');
+  assert.ok(content.includes('updatedAt'), 'InviteCard must accept the snapshot update timestamp');
+  assert.ok(content.includes('#b/'), 'InviteCard must display the board address');
+  assert.ok(content.includes('SALA ABERTA'), 'InviteCard must show room-open status');
+  assert.ok(content.includes('Continuar com Google'), 'InviteCard must offer Google entry');
   assert.ok(content.includes('Seu nome na sala'), 'InviteCard guest field must be room-framed');
+  assert.ok(content.includes('Entrar como'), 'InviteCard CTA must personalize with guest name');
 
-  // Sem faixa de acento decorativa no topo do card
-  assert.ok(!content.includes('h-0.5'), 'InviteCard must NOT have the decorative accent strip');
-
-  // Reaproveita a formatação de erro compartilhada do auth
+  // Sem faixa decorativa no topo e reaproveitando formatação de erro compartilhada
+  assert.ok(!content.includes('h-0.5'), 'InviteCard must NOT have a decorative accent strip');
   assert.ok(content.includes('formatAuthError'), 'InviteCard must reuse the shared auth error formatting');
-});
-
-test('InviteBoardShowcase: own room narrative, distinct from the login showcase', () => {
-  const filePath = path.resolve('src/components/auth/InviteBoardShowcase.tsx');
-  const content = fs.readFileSync(filePath, 'utf-8');
-
-  // Nomes próprios da vitrine de convite (diferentes do time fictício do login)
-  assert.ok(content.includes('Marina T.'), 'Showcase must feature Marina T. (not the login fictional team)');
-  assert.ok(content.includes('Pedro A.'), 'Showcase must feature Pedro A. (not the login fictional team)');
-  assert.ok(!content.includes('Sofia'), 'Showcase must not reuse the login showcase fictional names');
-  assert.ok(!content.includes('Lucas'), 'Showcase must not reuse the login showcase fictional names');
-
-  // Anfitrião REAL do quadro (nome dinâmico do dono)
-  assert.ok(content.includes('hostName'), 'Showcase must accept the real host name');
-  assert.ok(content.includes('boardTitle'), 'Showcase must accept the real board title');
-
-  // Ações novas (diferentes das reações da vitrine de login)
-  assert.ok(content.includes('👋'), 'Showcase must use the wave action');
-  assert.ok(content.includes('✅'), 'Showcase must use the check action');
-  assert.ok(content.includes('#b/'), 'Showcase must display the board address chip');
 });
 
 test('boardService: public invite snapshot with only safe fields', () => {
@@ -118,7 +95,6 @@ test('index.css: invite animations exist and reduced motion keeps content visibl
   const css = fs.readFileSync(cssPath, 'utf-8');
 
   assert.ok(css.includes('@keyframes invite-reveal'), 'Must define invite-reveal keyframes');
-  assert.ok(css.includes('@keyframes invite-dash-flow'), 'Must define invite-dash-flow keyframes');
 
   const reducedIndex = css.indexOf('prefers-reduced-motion');
   const revealIndex = css.indexOf('.animate-invite-reveal {', reducedIndex);
