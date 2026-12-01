@@ -112,7 +112,7 @@ html, body {
   user-select: none;
   -webkit-user-select: none;
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -503,30 +503,22 @@ body,
 }
 
 /* ==========================================================================
-   Emil Kowalski Design Engineering: Mirio Architectural Loading Screen
-   Hardware-accelerated laser progress rail & entrance physics
+   Mirio Architectural Loading Screen ("Monólito")
+   Compositor-only hairline progress rail & restrained scale entrance
    ========================================================================== */
 
 @keyframes mirio-beam {
   0% {
-    transform: translateX(-120%);
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  85% {
-    opacity: 1;
+    transform: translateX(-110%);
   }
   100% {
-    transform: translateX(220%);
-    opacity: 0;
+    transform: translateX(310%);
   }
 }
 
 .animate-mirio-beam {
-  animation: mirio-beam 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  will-change: transform, opacity;
+  animation: mirio-beam 1.35s linear infinite;
+  will-change: transform;
 }
 
 @keyframes mirio-loader-entrance {
@@ -541,792 +533,144 @@ body,
 }
 
 .animate-mirio-entrance {
-  animation: mirio-loader-entrance 240ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
-  will-change: transform, opacity;
+  animation: mirio-loader-entrance 220ms var(--ease-out) forwards;
 }
 
-/* Cursores Colaborativos Fakes: Animações de Física Fluida e 100% GPU */
-/* 1. Sofia (Índigo) — Drag and drop de sticky note */
-@keyframes mirio-cursor-sofia {
-  0% {
-    transform: translate3d(-18px, -24px, 0) rotate(-6deg);
-  }
-  24% {
-    transform: translate3d(12px, 8px, 0) rotate(-2deg);
-  }
-  38% {
-    transform: translate3d(18px, 16px, 0) rotate(0deg) scale(0.94);
-  }
-  44% {
-    transform: translate3d(18px, 16px, 0) rotate(0deg) scale(1);
-  }
-  68% {
-    transform: translate3d(-6px, -12px, 0) rotate(4deg);
-  }
-  86% {
-    transform: translate3d(-16px, -22px, 0) rotate(-4deg);
-  }
-  100% {
-    transform: translate3d(-18px, -24px, 0) rotate(-6deg);
-  }
-}
-
-@keyframes mirio-sticky-drag {
-  0% {
-    transform: translate3d(-18px, -24px, 0) rotate(2deg);
-    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15);
-  }
-  24% {
-    transform: translate3d(12px, 8px, 0) rotate(4deg);
-    box-shadow: 0 12px 30px -5px rgba(0, 0, 0, 0.18);
-  }
-  38% {
-    transform: translate3d(18px, 16px, 0) rotate(-1deg);
-    box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.1);
-  }
-  44% {
-    transform: translate3d(18px, 16px, 0) rotate(-1deg);
-    box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.08);
-  }
-  68% {
-    transform: translate3d(18px, 16px, 0) rotate(-1deg);
-    box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.08);
-  }
-  86% {
-    transform: translate3d(-6px, -10px, 0) rotate(1deg);
-    box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.12);
-  }
-  100% {
-    transform: translate3d(-18px, -24px, 0) rotate(2deg);
-    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15);
-  }
-}
-
-@keyframes mirio-ripple-sofia {
-  0%, 37% {
-    opacity: 0;
-    transform: scale(0.3);
-  }
-  38% {
-    opacity: 0.9;
-    transform: scale(0.4);
-  }
-  50% {
-    opacity: 0;
-    transform: scale(1.6);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.6);
-  }
-}
-
-/* 2. Lucas (Esmeralda) — Marquee selection & cursor chat */
-@keyframes mirio-cursor-lucas {
-  0% {
-    transform: translate3d(16px, 20px, 0) rotate(8deg);
-  }
-  22% {
-    transform: translate3d(-14px, -10px, 0) rotate(2deg);
-  }
-  32% {
-    transform: translate3d(-14px, -10px, 0) scale(0.94) rotate(0deg);
-  }
-  36% {
-    transform: translate3d(-14px, -10px, 0) scale(1) rotate(0deg);
-  }
-  58% {
-    transform: translate3d(6px, -4px, 0) rotate(-4deg);
-  }
-  80% {
-    transform: translate3d(20px, 14px, 0) rotate(6deg);
-  }
-  100% {
-    transform: translate3d(16px, 20px, 0) rotate(8deg);
-  }
-}
-
-@keyframes mirio-lucas-selection {
-  0%, 25% {
-    opacity: 0;
-    transform: scale(0.92);
-  }
-  32% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  75% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  88%, 100% {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-}
-
-@keyframes mirio-lucas-chat {
-  0%, 38% {
-    opacity: 0;
-    transform: scale(0.85) translateY(4px);
-  }
-  44% {
-    opacity: 1;
-    transform: scale(1.02) translateY(0);
-  }
-  48% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-  75% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-  84%, 100% {
-    opacity: 0;
-    transform: scale(0.92) translateY(-2px);
-  }
-}
-
-@keyframes mirio-ripple-lucas {
-  0%, 31% {
-    opacity: 0;
-    transform: scale(0.3);
-  }
-  32% {
-    opacity: 0.9;
-    transform: scale(0.4);
-  }
-  46% {
-    opacity: 0;
-    transform: scale(1.6);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.6);
-  }
-}
-
-/* 3. Mateo (Âmbar) — Posiciona sticker de prioridade */
-@keyframes mirio-cursor-mateo {
-  0% {
-    transform: translate3d(-14px, -18px, 0) rotate(-6deg);
-  }
-  26% {
-    transform: translate3d(10px, 12px, 0) rotate(2deg);
-  }
-  36% {
-    transform: translate3d(16px, 18px, 0) rotate(0deg) scale(0.92);
-  }
-  42% {
-    transform: translate3d(16px, 18px, 0) scale(1);
-  }
-  65% {
-    transform: translate3d(-6px, -4px, 0) rotate(4deg);
-  }
-  85% {
-    transform: translate3d(-12px, -14px, 0) rotate(-4deg);
-  }
-  100% {
-    transform: translate3d(-14px, -18px, 0) rotate(-6deg);
-  }
-}
-
-@keyframes mirio-sticker-mateo {
-  0% {
-    transform: translate3d(-14px, -18px, 0) rotate(-2deg);
-  }
-  26% {
-    transform: translate3d(10px, 12px, 0) rotate(1deg);
-  }
-  36% {
-    transform: translate3d(16px, 18px, 0) rotate(0deg);
-  }
-  42% {
-    transform: translate3d(16px, 18px, 0) rotate(0deg);
-  }
-  70% {
-    transform: translate3d(16px, 18px, 0) rotate(0deg);
-  }
-  85% {
-    transform: translate3d(-6px, -8px, 0) rotate(-1deg);
-  }
-  100% {
-    transform: translate3d(-14px, -18px, 0) rotate(-2deg);
-  }
-}
-
-@keyframes mirio-ripple-mateo {
-  0%, 35% {
-    opacity: 0;
-    transform: scale(0.3);
-  }
-  36% {
-    opacity: 0.9;
-    transform: scale(0.4);
-  }
-  48% {
-    opacity: 0;
-    transform: scale(1.6);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.6);
-  }
-}
-
-/* 4. Camila (Rosa) — Conexão de nós de fluxograma */
-@keyframes mirio-cursor-camila {
-  0% {
-    transform: translate3d(12px, -18px, 0) rotate(-8deg);
-  }
-  28% {
-    transform: translate3d(-14px, 8px, 0) rotate(-2deg);
-  }
-  42% {
-    transform: translate3d(-8px, 14px, 0) scale(0.94) rotate(0deg);
-  }
-  46% {
-    transform: translate3d(-8px, 14px, 0) scale(1) rotate(0deg);
-  }
-  70% {
-    transform: translate3d(18px, -4px, 0) rotate(6deg);
-  }
-  100% {
-    transform: translate3d(12px, -18px, 0) rotate(-8deg);
-  }
-}
-
-@keyframes mirio-node-camila {
-  0%, 25% {
-    opacity: 0.6;
-    transform: scale(0.94);
-  }
-  42% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  75% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  90%, 100% {
-    opacity: 0.6;
-    transform: scale(0.94);
-  }
-}
-
-@keyframes mirio-ripple-camila {
-  0%, 41% {
-    opacity: 0;
-    transform: scale(0.3);
-  }
-  42% {
-    opacity: 0.85;
-    transform: scale(0.4);
-  }
-  54% {
-    opacity: 0;
-    transform: scale(1.5);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.5);
-  }
-}
-
-/* 5. Gabriel (Azul) — Chat multiplayer em tempo real */
-@keyframes mirio-cursor-gabriel {
-  0% {
-    transform: translate3d(-20px, 16px, 0) rotate(-4deg);
-  }
-  22% {
-    transform: translate3d(14px, -6px, 0) rotate(6deg);
-  }
-  34% {
-    transform: translate3d(14px, -6px, 0) scale(0.92) rotate(0deg);
-  }
-  38% {
-    transform: translate3d(14px, -6px, 0) scale(1);
-  }
-  60% {
-    transform: translate3d(24px, 4px, 0) rotate(-2deg);
-  }
-  82% {
-    transform: translate3d(-10px, 12px, 0) rotate(4deg);
-  }
-  100% {
-    transform: translate3d(-20px, 16px, 0) rotate(-4deg);
-  }
-}
-
-@keyframes mirio-gabriel-chat {
-  0%, 32% {
-    opacity: 0;
-    transform: scale(0.85) translateY(4px);
-  }
-  38% {
-    opacity: 1;
-    transform: scale(1.02) translateY(0);
-  }
-  42% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-  72% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-  82%, 100% {
-    opacity: 0;
-    transform: scale(0.92) translateY(-2px);
-  }
-}
-
-@keyframes mirio-ripple-gabriel {
-  0%, 33% {
-    opacity: 0;
-    transform: scale(0.3);
-  }
-  34% {
-    opacity: 0.9;
-    transform: scale(0.4);
-  }
-  46% {
-    opacity: 0;
-    transform: scale(1.6);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.6);
-  }
-}
-
-/* Classes utilitárias com 100% GPU */
-.animate-mirio-cursor-sofia {
-  animation: mirio-cursor-sofia 6.4s cubic-bezier(0.45, 0, 0.25, 1) infinite;
-  will-change: transform;
-}
-.animate-mirio-sticky-drag {
-  animation: mirio-sticky-drag 6.4s cubic-bezier(0.45, 0, 0.25, 1) infinite;
-  will-change: transform, box-shadow;
-}
-.animate-mirio-ripple-sofia {
-  animation: mirio-ripple-sofia 6.4s ease-out infinite;
-  will-change: transform, opacity;
-}
-
-.animate-mirio-cursor-lucas {
-  animation: mirio-cursor-lucas 6.4s cubic-bezier(0.45, 0, 0.25, 1) infinite;
-  will-change: transform;
-}
-.animate-mirio-lucas-selection {
-  animation: mirio-lucas-selection 6.4s cubic-bezier(0.45, 0, 0.25, 1) infinite;
-  will-change: transform, opacity;
-}
-.animate-mirio-lucas-chat {
-  animation: mirio-lucas-chat 6.4s cubic-bezier(0.23, 1, 0.32, 1) infinite;
-  will-change: transform, opacity;
-}
-.animate-mirio-ripple-lucas {
-  animation: mirio-ripple-lucas 6.4s ease-out infinite;
-  will-change: transform, opacity;
-}
-
-.animate-mirio-cursor-mateo {
-  animation: mirio-cursor-mateo 6.4s cubic-bezier(0.45, 0, 0.25, 1) infinite;
-  will-change: transform;
-}
-.animate-mirio-sticker-mateo {
-  animation: mirio-sticker-mateo 6.4s cubic-bezier(0.45, 0, 0.25, 1) infinite;
-  will-change: transform;
-}
-.animate-mirio-ripple-mateo {
-  animation: mirio-ripple-mateo 6.4s ease-out infinite;
-  will-change: transform, opacity;
-}
-
-.animate-mirio-cursor-camila {
-  animation: mirio-cursor-camila 6.4s cubic-bezier(0.45, 0, 0.25, 1) infinite;
-  will-change: transform;
-}
-.animate-mirio-node-camila {
-  animation: mirio-node-camila 6.4s cubic-bezier(0.45, 0, 0.25, 1) infinite;
-  will-change: transform, opacity;
-}
-.animate-mirio-ripple-camila {
-  animation: mirio-ripple-camila 6.4s ease-out infinite;
-  will-change: transform, opacity;
-}
-
-.animate-mirio-cursor-gabriel {
-  animation: mirio-cursor-gabriel 6.4s cubic-bezier(0.45, 0, 0.25, 1) infinite;
-  will-change: transform;
-}
-.animate-mirio-gabriel-chat {
-  animation: mirio-gabriel-chat 6.4s cubic-bezier(0.23, 1, 0.32, 1) infinite;
-  will-change: transform, opacity;
-}
-.animate-mirio-ripple-gabriel {
-  animation: mirio-ripple-gabriel 6.4s ease-out infinite;
-  will-change: transform, opacity;
-}
-
-/* ==========================================================================
-   Login Board Showcase: Cursors Colaborativos Vivos em Tempo Real (100% GPU)
-   ========================================================================== */
-
-@keyframes login-cursor-sofia {
-  0% {
-    transform: translate3d(0, 0, 0) rotate(-4deg);
-  }
-  18% {
-    transform: translate3d(36px, 32px, 0) rotate(0deg);
-  }
-  24% {
-    transform: translate3d(40px, 40px, 0) scale(0.94) rotate(0deg);
-  }
-  28% {
-    transform: translate3d(40px, 40px, 0) scale(1) rotate(0deg);
-  }
-  45% {
-    transform: translate3d(70px, 30px, 0) rotate(3deg);
-  }
-  70% {
-    transform: translate3d(50px, -6px, 0) rotate(-2deg);
-  }
-  88% {
-    transform: translate3d(15px, 8px, 0) rotate(-5deg);
-  }
-  100% {
-    transform: translate3d(0, 0, 0) rotate(-4deg);
-  }
-}
-
-@keyframes login-chat-sofia {
-  0%, 24% {
-    opacity: 0;
-    transform: scale(0.95) translateY(4px);
-    pointer-events: none;
-  }
-  30% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-  64% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-  72%, 100% {
-    opacity: 0;
-    transform: scale(0.95) translateY(-2px);
-    pointer-events: none;
-  }
-}
-
-@keyframes login-ripple-sofia {
-  0%, 23% {
-    opacity: 0;
-    transform: scale(0.3);
-  }
-  24% {
-    opacity: 0.9;
-    transform: scale(0.4);
-  }
-  36% {
-    opacity: 0;
-    transform: scale(1.6);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.6);
-  }
-}
-
-@keyframes login-cursor-lucas {
-  0% {
-    transform: translate3d(0, 0, 0) rotate(4deg);
-  }
-  20% {
-    transform: translate3d(-35px, -20px, 0) rotate(-2deg);
-  }
-  38% {
-    transform: translate3d(-50px, 15px, 0) scale(0.94) rotate(0deg);
-  }
-  42% {
-    transform: translate3d(-50px, 15px, 0) scale(1) rotate(0deg);
-  }
-  65% {
-    transform: translate3d(-20px, 45px, 0) rotate(3deg);
-  }
-  85% {
-    transform: translate3d(20px, 25px, 0) rotate(5deg);
-  }
-  100% {
-    transform: translate3d(0, 0, 0) rotate(4deg);
-  }
-}
-
-@keyframes login-chat-lucas {
-  0%, 39% {
-    opacity: 0;
-    transform: scale(0.95) translateY(4px);
-    pointer-events: none;
-  }
-  45% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-  75% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-  83%, 100% {
-    opacity: 0;
-    transform: scale(0.95) translateY(-2px);
-    pointer-events: none;
-  }
-}
-
-@keyframes login-ripple-lucas {
-  0%, 37% {
-    opacity: 0;
-    transform: scale(0.3);
-  }
-  38% {
-    opacity: 0.9;
-    transform: scale(0.4);
-  }
-  50% {
-    opacity: 0;
-    transform: scale(1.6);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.6);
-  }
-}
-
-@keyframes login-lucas-selection {
-  0%, 15% {
-    opacity: 0.4;
-    transform: scale(1);
-  }
-  25%, 65% {
-    opacity: 1;
-    transform: scale(1.01);
-  }
-  75%, 100% {
-    opacity: 0.4;
-    transform: scale(1);
-  }
-}
-
-@keyframes login-cursor-camila {
-  0% {
-    transform: translate3d(0, 0, 0) rotate(-3deg);
-  }
-  25% {
-    transform: translate3d(35px, -35px, 0) rotate(2deg);
-  }
-  52% {
-    transform: translate3d(15px, -15px, 0) scale(0.94) rotate(0deg);
-  }
-  56% {
-    transform: translate3d(15px, -15px, 0) scale(1) rotate(0deg);
-  }
-  75% {
-    transform: translate3d(-40px, -20px, 0) rotate(-5deg);
-  }
-  90% {
-    transform: translate3d(-20px, 10px, 0) rotate(-2deg);
-  }
-  100% {
-    transform: translate3d(0, 0, 0) rotate(-3deg);
-  }
-}
-
-@keyframes login-chat-camila {
-  0%, 53% {
-    opacity: 0;
-    transform: scale(0.95) translateY(4px);
-    pointer-events: none;
-  }
-  59% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-  86% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-  94%, 100% {
-    opacity: 0;
-    transform: scale(0.95) translateY(-2px);
-    pointer-events: none;
-  }
-}
-
-@keyframes login-ripple-camila {
-  0%, 51% {
-    opacity: 0;
-    transform: scale(0.3);
-  }
-  52% {
-    opacity: 0.9;
-    transform: scale(0.4);
-  }
-  64% {
-    opacity: 0;
-    transform: scale(1.6);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.6);
-  }
-}
-
-@keyframes local-reaction-pop {
-  0% {
-    opacity: 1;
-    transform: translate3d(-50%, 0, 0) scale(0.7);
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(-50%, -36px, 0) scale(1.25);
-  }
-}
-
-.animate-login-cursor-sofia {
-  animation: login-cursor-sofia 7.2s cubic-bezier(0.45, 0, 0.25, 1) infinite;
-  will-change: transform;
-}
-.animate-login-chat-sofia {
-  animation: login-chat-sofia 7.2s cubic-bezier(0.23, 1, 0.32, 1) infinite;
-  will-change: transform, opacity;
-}
-.animate-login-ripple-sofia {
-  animation: login-ripple-sofia 7.2s ease-out infinite;
-  will-change: transform, opacity;
-}
-
-.animate-login-cursor-lucas {
-  animation: login-cursor-lucas 7.2s cubic-bezier(0.45, 0, 0.25, 1) infinite;
-  will-change: transform;
-}
-.animate-login-chat-lucas {
-  animation: login-chat-lucas 7.2s cubic-bezier(0.23, 1, 0.32, 1) infinite;
-  will-change: transform, opacity;
-}
-.animate-login-ripple-lucas {
-  animation: login-ripple-lucas 7.2s ease-out infinite;
-  will-change: transform, opacity;
-}
-.animate-login-lucas-selection {
-  animation: login-lucas-selection 7.2s cubic-bezier(0.45, 0, 0.25, 1) infinite;
-  will-change: transform, opacity;
-}
-
-.animate-login-cursor-camila {
-  animation: login-cursor-camila 7.2s cubic-bezier(0.45, 0, 0.25, 1) infinite;
-  will-change: transform;
-}
-.animate-login-chat-camila {
-  animation: login-chat-camila 7.2s cubic-bezier(0.23, 1, 0.32, 1) infinite;
-  will-change: transform, opacity;
-}
-.animate-login-ripple-camila {
-  animation: login-ripple-camila 7.2s ease-out infinite;
-  will-change: transform, opacity;
-}
-
-.animate-local-reaction-pop {
-  animation: local-reaction-pop 650ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
-  will-change: transform, opacity;
-}
-
-/* 404: fluxo de dash "procurando" no conector da vitrine do quadro perdido */
-@keyframes notfound-dash-flow {
-  to {
-    stroke-dashoffset: -32;
-  }
-}
-.animate-notfound-dash-flow {
-  animation: notfound-dash-flow 1.4s linear infinite;
-}
-
-/* Convite: fluxo de dash "vaga reservada" no conector da vitrine de convite */
-@keyframes invite-dash-flow {
-  to {
-    stroke-dashoffset: -32;
-  }
-}
-.animate-invite-dash-flow {
-  animation: invite-dash-flow 1.4s linear infinite;
-}
-
-/* Convite: revelação escalonada da página (chip, título, palco, barra de entrada) */
+/* Convite / Páginas editoriais: entrada única por container sub-300ms, alerta interrompível e feedback tátil */
 @keyframes invite-reveal {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px) scale(0.985);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
+
+@keyframes invite-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .animate-invite-reveal {
   opacity: 0;
-  animation: invite-reveal 420ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+  animation: invite-reveal 220ms var(--ease-out) forwards;
+}
+
+.animate-invite-alert {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 180ms var(--ease-out),
+    transform 180ms var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+.invite-cta {
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    transform 160ms var(--ease-out);
+}
+
+.invite-cta:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.invite-cta-arrow {
+  transition: transform 160ms var(--ease-out);
+}
+
+.invite-logo-btn {
+  transition:
+    opacity 150ms ease,
+    transform 160ms var(--ease-out);
+}
+
+.invite-logo-btn:active {
+  transform: scale(0.97);
+}
+
+.invite-tab {
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    transform 160ms var(--ease-out);
+}
+
+.invite-tab:active {
+  transform: scale(0.97);
+}
+
+.privacy-toc-link {
+  transition:
+    color 150ms ease,
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.invite-link-hover {
+  transition: opacity 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .invite-cta:hover:not(:disabled) .invite-cta-arrow {
+    transform: translateX(2px);
+  }
+
+  .invite-logo-btn:hover,
+  .invite-link-hover:hover {
+    opacity: 0.78;
+  }
+
+  .invite-tab[aria-selected="false"]:hover,
+  .privacy-toc-link:hover {
+    color: hsl(var(--foreground));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-mirio-beam {
-    animation: pulse-slow 2s ease-in-out infinite;
+    animation: none !important;
     transform: none !important;
+    width: 100%;
+    opacity: 0.45;
   }
   .animate-mirio-entrance {
-    animation: none;
-    opacity: 1;
+    animation: invite-fade 180ms var(--ease-out) forwards;
     transform: none;
   }
-  .animate-mirio-cursor-sofia,
-  .animate-mirio-sticky-drag,
-  .animate-mirio-cursor-lucas,
-  .animate-mirio-cursor-mateo,
-  .animate-mirio-sticker-mateo,
-  .animate-mirio-cursor-camila,
-  .animate-mirio-node-camila,
-  .animate-mirio-cursor-gabriel,
-  .animate-mirio-lucas-selection,
-  .animate-mirio-lucas-chat,
-  .animate-mirio-gabriel-chat,
-  .animate-mirio-ripple-sofia,
-  .animate-mirio-ripple-lucas,
-  .animate-mirio-ripple-mateo,
-  .animate-mirio-ripple-camila,
-  .animate-mirio-ripple-gabriel,
-  .animate-login-cursor-sofia,
-  .animate-login-chat-sofia,
-  .animate-login-ripple-sofia,
-  .animate-login-cursor-lucas,
-  .animate-login-chat-lucas,
-  .animate-login-ripple-lucas,
-  .animate-login-lucas-selection,
-  .animate-login-cursor-camila,
-  .animate-login-chat-camila,
-  .animate-login-ripple-camila,
-  .animate-local-reaction-pop,
-  .animate-notfound-dash-flow,
-  .animate-invite-dash-flow {
-    animation: none !important;
+
+  /* Entradas editoriais: reduz movimento para fade suave apenas de opacidade, sem deslocamento */
+  .animate-invite-reveal {
+    animation: invite-fade 180ms var(--ease-out) forwards !important;
+    transform: none !important;
   }
 
-  /* Reveals do convite: sem movimento, mas o conteúdo permanece visível */
-  .animate-invite-reveal {
-    animation: none !important;
-    opacity: 1 !important;
+  .animate-invite-alert {
+    transform: none !important;
+    transition: opacity 150ms var(--ease-out);
+
+    @starting-style {
+      opacity: 0;
+      transform: none;
+    }
+  }
+
+  .invite-cta:active:not(:disabled),
+  .invite-cta:hover:not(:disabled) .invite-cta-arrow,
+  .invite-logo-btn:active,
+  .invite-tab:active {
     transform: none !important;
   }
 }
