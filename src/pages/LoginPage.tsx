@@ -1,117 +1,240 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { AuthCard } from '@/components/auth/AuthCard';
-import { LoginBoardShowcase } from '@/components/auth/LoginBoardShowcase';
 import { MirioLogo } from '@/components/layout/MirioLogo';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { BuyMeACoffeeModal } from '@/components/layout/BuyMeACoffeeModal';
 import { Footer } from '@/components/layout/Footer';
+import { GitBranch, LayoutGrid, StickyNote } from '@/components/ui/icons';
+import { cn } from '@/lib/utils';
 import { sanitizeRedirectPath } from '../utils/security';
 
+type BlueprintMode = 'notas' | 'fluxo' | 'retro';
+
+const BLUEPRINT_TABS = [
+  { id: 'notas' as const, label: 'Notas', icon: StickyNote },
+  { id: 'fluxo' as const, label: 'Fluxo', icon: GitBranch },
+  { id: 'retro' as const, label: 'Retro', icon: LayoutGrid },
+];
+
+/**
+ * Tela de Login ("Atelier"): split 50/50 de tela cheia — blueprint arquitetural
+ * calmo e interativo à esquerda (Notas / Fluxo / Retro, sem cursores fakes em
+ * loop) e superfície de autenticação sem caixa à direita.
+ */
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const queryRedirect = searchParams.get('redirect');
-  const rawRedirect = queryRedirect || (typeof window !== 'undefined' ? sessionStorage.getItem('mirio_auth_redirect') : null);
+  const rawRedirect =
+    queryRedirect ||
+    (typeof window !== 'undefined' ? sessionStorage.getItem('mirio_auth_redirect') : null);
   const redirectUrl = sanitizeRedirectPath(rawRedirect, '/');
   const { currentUser, isConfigured, signInWithGoogle, signInAsGuest } = useAuth();
+
+  const [mode, setMode] = useState<BlueprintMode>('notas');
 
   // Se já estiver logado, redireciona para a rota solicitada ou para o workspace principal
   useEffect(() => {
     document.title = 'Entrar - Mirio';
     if (currentUser) {
-      const savedRedirect = sanitizeRedirectPath(sessionStorage.getItem('mirio_auth_redirect'), '/');
+      const savedRedirect = sanitizeRedirectPath(
+        sessionStorage.getItem('mirio_auth_redirect'),
+        '/'
+      );
       sessionStorage.removeItem('mirio_auth_redirect');
-      const target = (redirectUrl && redirectUrl !== '/') ? redirectUrl : savedRedirect;
+      const target = redirectUrl && redirectUrl !== '/' ? redirectUrl : savedRedirect;
       navigate(target, { replace: true });
     }
   }, [currentUser, navigate, redirectUrl]);
 
   return (
-    <div className="relative h-screen h-[100dvh] w-full flex flex-col justify-between bg-background text-foreground overflow-hidden selection:bg-foreground selection:text-background">
-      {/* Padrão Arquitetural de Pontos do Canvas */}
-      <div 
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(#e4e4e7_1px,transparent_1px)] dark:bg-[radial-gradient(#27272a_1px,transparent_1px)] [background-size:20px_20px] opacity-70" 
-      />
+    <div className="relative h-screen h-[100dvh] w-full flex flex-col bg-background text-foreground overflow-hidden selection:bg-foreground selection:text-background">
+      {/* Split 50/50 principal */}
+      <main className="grid flex-1 min-h-0 w-full grid-cols-1 lg:grid-cols-2 overflow-hidden">
+        {/* METADE ESQUERDA (Desktop): Blueprint Arquitetural Interativo */}
+        <section className="relative hidden lg:flex flex-col justify-between border-r border-border/80 bg-muted/20 p-8 overflow-hidden select-none">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(#d4d4d8_1px,transparent_1px)] dark:bg-[radial-gradient(#27272a_1px,transparent_1px)] [background-size:22px_22px] opacity-65"
+          />
 
-      {/* Cabeçalho Minimalista com Logo Oficial e Ações */}
-      <header className="relative z-10 flex h-12 w-full shrink-0 items-center justify-between px-4 sm:px-8 border-b border-border/60 backdrop-blur-md bg-background/80">
-        <div className="flex items-center gap-3">
-          <button 
-            type="button"
-            onClick={() => navigate('/')} 
-            className="flex items-center gap-3 transition-opacity duration-150 hover:opacity-80 cursor-pointer"
-          >
-            <MirioLogo variant="full" className="h-6 sm:h-7 w-auto" />
-          </button>
-        </div>
+          {/* Topo esquerdo: Marca + seletor calmo de modo do blueprint */}
+          <div className="relative z-10 flex items-center justify-between gap-4">
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className="invite-logo-btn flex items-center cursor-pointer"
+            >
+              <MirioLogo variant="full" className="h-6 w-auto" />
+            </button>
 
-        <div className="flex items-center gap-2">
-          <BuyMeACoffeeModal />
-          <ThemeToggle />
-        </div>
-      </header>
-
-      {/* Conteúdo Principal: Grid Responsivo em 2 Colunas (Sem Scroll) */}
-      <main className="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-8 py-2 w-full min-h-0 overflow-hidden">
-        <div className="grid w-full max-w-6xl grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
-          
-          {/* LADO ESQUERDO (Desktop Col 7): Vitrine Visual do Whiteboard Real com Cursores Colaborativos */}
-          <div className="hidden lg:flex lg:col-span-7 flex-col gap-3.5 order-2 lg:order-1">
-            {/* Tipografia Editorial e Proposta de Valor */}
-            <div className="flex flex-col gap-1 text-left">
-              <h1 className="text-2xl sm:text-3xl lg:text-[2.2rem] font-bold tracking-tight leading-[1.15] text-foreground">
-                Pense, desenhe e crie em tempo real com seu time.
-              </h1>
-
-              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-lg">
-                O whiteboard colaborativo onde ideias ganham forma. Organize dinâmicas, crie post-its, estruture fluxos e colabore com cursores ao vivo.
-              </p>
+            <div
+              role="tablist"
+              aria-label="Exemplos de uso do Mirio"
+              className="inline-flex items-center gap-1 rounded-lg border border-border bg-card/90 p-1 backdrop-blur-md"
+            >
+              {BLUEPRINT_TABS.map(({ id, label, icon: Icon }) => {
+                const active = mode === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setMode(id)}
+                    className={cn(
+                      'invite-tab inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-medium cursor-pointer',
+                      active
+                        ? 'bg-foreground text-background'
+                        : 'text-muted-foreground'
+                    )}
+                  >
+                    <Icon className="size-3" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
             </div>
-
-            {/* Vitrine Interativa com Post-its, Barra de Ferramentas e Cursores em Movimento */}
-            <LoginBoardShowcase />
           </div>
 
-          {/* LADO DIREITO (Mobile e Desktop): Card de Login com a Logo Oficial Mirio */}
-          <div className="lg:col-span-5 flex flex-col items-center justify-center order-1 lg:order-2 w-full">
-            
-            {/* Título de Apoio apenas em telas menores / mobile */}
-            <div className="flex flex-col items-center text-center gap-1 lg:hidden max-w-xs mx-auto mb-3">
-              <h1 className="text-xl font-bold tracking-tight text-foreground">
-                Bem-vindo ao Mirio
-              </h1>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Desenhe diagramas, adicione post-its e colabore com seu time em tempo real.
-              </p>
-            </div>
+          {/* Composição central do blueprint */}
+          <div className="animate-invite-reveal relative z-10 my-auto flex items-center justify-center py-6">
+            <div className="w-full max-w-[460px] rounded-2xl border border-border/90 bg-card/90 p-6 shadow-[0_14px_36px_-22px_rgba(0,0,0,0.2)] backdrop-blur-md">
+              <div className="flex items-center justify-between border-b border-border/60 pb-3 font-mono text-[10px] text-muted-foreground">
+                <span>
+                  {mode === 'notas' && 'FRAME 01 · DESCOBERTA'}
+                  {mode === 'fluxo' && 'FRAME 02 · ARQUITETURA'}
+                  {mode === 'retro' && 'FRAME 03 · RETROSPECTIVA'}
+                </span>
+                <span>100%</span>
+              </div>
 
-            {/* AuthCard com a Logo Oficial Mirio */}
-            <div className="w-full max-w-sm">
-              <AuthCard
-                onGoogleLogin={() => {
-                  if (redirectUrl && redirectUrl !== '/') {
-                    sessionStorage.setItem('mirio_auth_redirect', redirectUrl);
-                  }
-                  return signInWithGoogle();
-                }}
-                onGuestLogin={async (name: string) => {
-                  await signInAsGuest(name);
-                  const saved = sanitizeRedirectPath(sessionStorage.getItem('mirio_auth_redirect'), '/');
-                  sessionStorage.removeItem('mirio_auth_redirect');
-                  const target = (redirectUrl && redirectUrl !== '/') ? redirectUrl : saved;
-                  navigate(target, { replace: true });
-                }}
-                isFirebaseConfigured={isConfigured}
-                description="Whiteboard colaborativo em tempo real para seu time pensar, desenhar e criar junto."
-              />
-            </div>
+              {mode === 'notas' && (
+                <div className="mt-5 grid grid-cols-2 gap-3.5">
+                  <div className="rounded-xl border border-amber-300/80 bg-[#fef3c7] p-3.5 text-[#78350f]">
+                    <p className="font-mono text-[9px] uppercase opacity-70">#ideia</p>
+                    <p className="mt-1.5 text-xs font-semibold leading-snug">
+                      Organizar notas, decisões e diagramas no mesmo canvas.
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-indigo-300/80 bg-[#e0e7ff] p-3.5 text-[#312e81]">
+                    <p className="font-mono text-[9px] uppercase opacity-70">#decisão</p>
+                    <p className="mt-1.5 text-xs font-semibold leading-snug">
+                      Convidar o time com um link curto, sem cadastro obrigatório.
+                    </p>
+                  </div>
+                  <div className="col-span-2 flex items-center justify-between rounded-xl border border-dashed border-border bg-muted/30 px-3.5 py-2.5 text-[11px] text-muted-foreground">
+                    <span>Próximo item do time</span>
+                    <span className="font-mono text-[10px]">S · novo post-it</span>
+                  </div>
+                </div>
+              )}
 
+              {mode === 'fluxo' && (
+                <div className="mt-6 flex items-center justify-between gap-2 py-4">
+                  <div className="w-28 rounded-lg border border-border bg-background p-3 text-center">
+                    <p className="font-mono text-[9px] text-muted-foreground">01</p>
+                    <p className="mt-1 text-xs font-semibold">Link aberto</p>
+                  </div>
+                  <div className="h-px flex-1 bg-border" />
+                  <div className="w-28 rounded-lg border border-foreground/40 bg-background p-3 text-center">
+                    <p className="font-mono text-[9px] text-indigo-500">02</p>
+                    <p className="mt-1 text-xs font-semibold">Canvas vivo</p>
+                  </div>
+                  <div className="h-px flex-1 bg-border" />
+                  <div className="w-28 rounded-lg border border-border bg-background p-3 text-center">
+                    <p className="font-mono text-[9px] text-muted-foreground">03</p>
+                    <p className="mt-1 text-xs font-semibold">Exportar PDF</p>
+                  </div>
+                </div>
+              )}
+
+              {mode === 'retro' && (
+                <div className="mt-5 grid grid-cols-3 gap-2.5">
+                  {[
+                    { col: 'Funcionou', items: ['Sync em tempo real', 'Links curtos'] },
+                    { col: 'Ajustar', items: ['Fluxo mobile', 'Atalhos'] },
+                    { col: 'Ações', items: ['Revisar layout', 'Publicar v2'] },
+                  ].map((lane) => (
+                    <div
+                      key={lane.col}
+                      className="rounded-lg border border-border/80 bg-muted/25 p-2.5"
+                    >
+                      <p className="font-mono text-[10px] font-semibold text-foreground">
+                        {lane.col}
+                      </p>
+                      <div className="mt-2 space-y-1.5">
+                        {lane.items.map((text) => (
+                          <div
+                            key={text}
+                            className="rounded border border-border/70 bg-background px-2 py-1.5 text-[10px] text-muted-foreground"
+                          >
+                            {text}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
-        </div>
+          {/* Legenda editorial na base */}
+          <div className="relative z-10 max-w-md">
+            <p className="text-sm font-semibold tracking-tight text-foreground">
+              Feito para pensar em voz alta no canvas.
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Rápido para abrir, silencioso para trabalhar e pronto para colaborar em tempo real.
+            </p>
+          </div>
+        </section>
+
+        {/* METADE DIREITA (Mobile + Desktop): Superfície Limpa de Autenticação */}
+        <section className="relative flex h-full flex-col justify-between px-6 sm:px-12 py-5 overflow-y-auto">
+          <div className="flex items-center justify-between lg:justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className="invite-logo-btn flex items-center lg:hidden cursor-pointer"
+            >
+              <MirioLogo variant="full" className="h-6 w-auto" />
+            </button>
+            <div className="flex items-center gap-2">
+              <BuyMeACoffeeModal />
+              <ThemeToggle />
+            </div>
+          </div>
+
+          <div className="animate-invite-reveal mx-auto my-auto w-full max-w-[340px] py-6">
+            <AuthCard
+              onGoogleLogin={() => {
+                if (redirectUrl && redirectUrl !== '/') {
+                  sessionStorage.setItem('mirio_auth_redirect', redirectUrl);
+                }
+                return signInWithGoogle();
+              }}
+              onGuestLogin={async (name: string) => {
+                await signInAsGuest(name);
+                const saved = sanitizeRedirectPath(
+                  sessionStorage.getItem('mirio_auth_redirect'),
+                  '/'
+                );
+                sessionStorage.removeItem('mirio_auth_redirect');
+                const target = redirectUrl && redirectUrl !== '/' ? redirectUrl : saved;
+                navigate(target, { replace: true });
+              }}
+              isFirebaseConfigured={isConfigured}
+            />
+          </div>
+
+          <p className="text-[11px] text-muted-foreground lg:text-right">
+            Sem senha, sem cartão, pronto em segundos.
+          </p>
+        </section>
       </main>
 
       {/* Rodapé Oficial Mirio */}
