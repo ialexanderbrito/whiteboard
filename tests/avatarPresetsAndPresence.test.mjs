@@ -93,4 +93,40 @@ test('AuthContext.tsx: automatically assigns avatar preset on guest entry and pe
   assert.ok(content.includes('AVATAR_STORAGE_KEY'), 'must define storage key for guest avatar');
   assert.ok(content.includes('getRandomPresetAvatar'), 'must import getRandomPresetAvatar');
   assert.ok(content.includes('updateGuestProfile'), 'must support photoURL update in updateGuestProfile');
+  assert.ok(content.includes('serializeAvatarUrlForSync'), 'must compact preset photoURL before Firebase Auth updateProfile');
+});
+
+test('avatarPresets & presenceService: preset avatars serialize <= 2048 chars for RTDB rules and round-trip cleanly', async () => {
+  const {
+    PRESET_AVATARS,
+    serializeAvatarUrlForSync,
+    resolveAvatarUrlFromSync,
+  } = await import('../src/utils/avatarPresets.ts');
+
+  for (const preset of PRESET_AVATARS) {
+    const compact = serializeAvatarUrlForSync(preset.url);
+    assert.ok(compact, `preset ${preset.id} must serialize to a compact token`);
+    assert.equal(compact, `preset:${preset.id}`, `preset ${preset.id} must serialize as preset:<id>`);
+    assert.ok(
+      compact.length <= 2048,
+      `serialized photoURL for ${preset.id} (${compact.length} chars) must respect database.rules.json <= 2048 limit`
+    );
+
+    const restored = resolveAvatarUrlFromSync(compact);
+    assert.equal(restored, preset.url, `preset ${preset.id} must round-trip back to its SVG data URI`);
+  }
+
+  // External Google URL stays intact; oversized arbitrary data URI safely degrades to null
+  const googleUrl = 'https://lh3.googleusercontent.com/a/ACg8ocExample=s96-c';
+  assert.equal(serializeAvatarUrlForSync(googleUrl), googleUrl);
+  assert.equal(serializeAvatarUrlForSync('data:image/png;base64,' + 'A'.repeat(3000)), null);
+
+  // presenceService must serialize on write and resolve on read
+  const presenceContent = fs.readFileSync(
+    path.join(rootDir, 'src', 'services', 'presenceService.ts'),
+    'utf-8'
+  );
+  assert.ok(presenceContent.includes('serializeAvatarUrlForSync'), 'presenceService must serialize photoURL before RTDB write');
+  assert.ok(presenceContent.includes('resolveAvatarUrlFromSync'), 'presenceService must resolve compact photoURL on RTDB read');
+  assert.ok(presenceContent.includes('.info/connected'), 'presenceService must re-seed presence after RTDB reconnects');
 });

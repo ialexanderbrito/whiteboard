@@ -374,6 +374,9 @@ export function renderBotAvatarWithColor(
  */
 export const isPresetAvatar = (url?: string | null): boolean => {
   if (!url) return false;
+  if (url.startsWith('preset:')) {
+    return Boolean(getBotDefinitionById(url.slice('preset:'.length)));
+  }
   return (
     url.includes('data:image/svg+xml') &&
     (url.includes('data-avatar-id') ||
@@ -382,3 +385,46 @@ export const isPresetAvatar = (url?: string | null): boolean => {
       PRESET_AVATARS.some((p) => p.url === url))
   );
 };
+
+const MAX_SYNC_PHOTO_URL_LENGTH = 2048;
+
+/**
+ * Converte um avatar preset SVG (5–31 KB) para um identificador compacto
+ * ("preset:<id>", ~16 bytes) compatível com os limites de 2048 chars do
+ * Firebase Auth (updateProfile) e das regras do RTDB (database.rules.json).
+ */
+export function serializeAvatarUrlForSync(url?: string | null): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+
+  if (trimmed.startsWith('preset:')) {
+    const id = trimmed.slice('preset:'.length);
+    return getBotDefinitionById(id) ? `preset:${id}` : null;
+  }
+
+  const botId = extractBotIdFromUrl(trimmed);
+  if (botId && getBotDefinitionById(botId)) {
+    return `preset:${botId}`;
+  }
+
+  // URLs externas (ex.: foto do Google) passam intactas se couberem no limite do RTDB/Auth
+  return trimmed.length <= MAX_SYNC_PHOTO_URL_LENGTH ? trimmed : null;
+}
+
+/**
+ * Resolve um identificador compacto ("preset:<id>") vindo do RTDB/Auth de volta
+ * para a data URI SVG completa usada nos componentes <AvatarImage> / <img>.
+ */
+export function resolveAvatarUrlFromSync(url?: string | null): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+
+  if (trimmed.startsWith('preset:')) {
+    const id = trimmed.slice('preset:'.length);
+    return renderBotAvatarWithColor(id);
+  }
+
+  return trimmed;
+}

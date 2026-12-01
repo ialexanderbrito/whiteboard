@@ -3,6 +3,7 @@ import {
   set, 
   update, 
   remove, 
+  onValue,
   onChildAdded,
   onChildChanged,
   onChildRemoved,
@@ -12,6 +13,21 @@ import {
 import { rtdb, isFirebaseConfigured } from '../config/firebase';
 import type { CurrentUser, UserPresence } from '../types/board';
 import { reactionService } from './reactionService';
+import {
+  resolveAvatarUrlFromSync,
+  serializeAvatarUrlForSync,
+} from '../utils/avatarPresets';
+
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
+function sanitizePresenceName(name?: string | null): string {
+  const clean = (name || '').trim();
+  return clean ? clean.slice(0, 50) : 'Colega';
+}
+
+function sanitizePresenceColor(color?: string | null): string {
+  return color && HEX_COLOR_RE.test(color) ? color : '#3b82f6';
+}
 
 export const presenceService = {
   joinBoard(
@@ -186,21 +202,36 @@ export const presenceService = {
 
     const userRef = ref(rtdb, `presence/${boardId}/${user.uid}`);
     const boardPresenceRef = ref(rtdb, `presence/${boardId}`);
+    const connectedRef = ref(rtdb, '.info/connected');
 
-    const initialData: UserPresence = {
+    const latestBaseState: UserPresence = {
       userId: user.uid,
-      name: user.displayName || 'Colega',
-      color: user.color || '#3b82f6',
-      photoURL: user.photoURL || null,
-      isAnonymous: user.isAnonymous,
+      name: sanitizePresenceName(user.displayName),
+      color: sanitizePresenceColor(user.color),
+      photoURL: serializeAvatarUrlForSync(user.photoURL),
+      isAnonymous: Boolean(user.isAnonymous),
       cursor: null,
       selectedElementId: null,
       lastSeen: Date.now(),
     };
 
-    // Registra presença e configura remoção automática na desconexão
-    set(userRef, initialData);
-    onDisconnect(userRef).remove();
+    const seedPresence = () => {
+      onDisconnect(userRef).remove().catch(() => {});
+      set(userRef, {
+        ...latestBaseState,
+        lastSeen: Date.now(),
+      }).catch((err) => {
+        console.warn('Falha ao registrar presença no RTDB:', err);
+      });
+    };
+
+    // Registra presença imediatamente e re-registra automaticamente após reconexões do RTDB
+    seedPresence();
+    const unsubConnected = onValue(connectedRef, (snap) => {
+      if (snap.val() === true) {
+        seedPresence();
+      }
+    });
 
     // Heartbeat leve a cada 20 segundos para manter status sem sobrecarregar com timestamp a cada tick do mouse
     const heartbeatInterval = setInterval(() => {
@@ -257,7 +288,7 @@ export const presenceService = {
             userId: remoteUid,
             name: data.name || 'Colega',
             color: data.color || '#3b82f6',
-            photoURL: data.photoURL || null,
+            photoURL: resolveAvatarUrlFromSync(data.photoURL),
             isAnonymous: data.isAnonymous,
           };
           if (sanitized.reaction?.timestamp && Date.now() - sanitized.reaction.timestamp < 4000) {
@@ -298,7 +329,7 @@ export const presenceService = {
             userId: remoteUid,
             name: data.name || 'Colega',
             color: data.color || '#3b82f6',
-            photoURL: data.photoURL || null,
+            photoURL: resolveAvatarUrlFromSync(data.photoURL),
             isAnonymous: data.isAnonymous,
           };
           handleRemoteReaction(sanitized);
@@ -385,10 +416,16 @@ export const presenceService = {
         }).catch(() => {});
       },
       updateProfile: (name: string, color?: string, photoURL?: string | null) => {
+        const cleanName = sanitizePresenceName(name);
+        const cleanColor = color ? sanitizePresenceColor(color) : undefined;
+        const cleanPhoto = photoURL !== undefined ? serializeAvatarUrlForSync(photoURL) : undefined;
+        latestBaseState.name = cleanName;
+        if (cleanColor) latestBaseState.color = cleanColor;
+        if (cleanPhoto !== undefined) latestBaseState.photoURL = cleanPhoto;
         update(userRef, {
-          name,
-          ...(color ? { color } : {}),
-          ...(photoURL !== undefined ? { photoURL } : {}),
+          name: cleanName,
+          ...(cleanColor ? { color: cleanColor } : {}),
+          ...(cleanPhoto !== undefined ? { photoURL: cleanPhoto } : {}),
         }).catch(() => {});
       },
       leaveBoard: () => {
@@ -397,6 +434,7 @@ export const presenceService = {
         if (rafNotifyId !== null) {
           cancelAnimationFrame(rafNotifyId);
         }
+        unsubConnected();
         unsubAdded();
         unsubChanged();
         unsubRemoved();

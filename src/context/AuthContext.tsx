@@ -14,7 +14,11 @@ import {
 import { auth, googleProvider, isFirebaseConfigured } from '../config/firebase';
 import type { CurrentUser } from '../types/board';
 import { getRandomUserColor } from '../utils/colors';
-import { getRandomPresetAvatar } from '../utils/avatarPresets';
+import {
+  getRandomPresetAvatar,
+  resolveAvatarUrlFromSync,
+  serializeAvatarUrlForSync,
+} from '../utils/avatarPresets';
 
 interface AuthContextType {
   currentUser: CurrentUser | null;
@@ -47,11 +51,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const getSavedOrRandomAvatar = (): string => {
     if (typeof window === 'undefined') return getRandomPresetAvatar().url;
-    let avatar = localStorage.getItem(AVATAR_STORAGE_KEY);
-    if (!avatar) {
-      avatar = getRandomPresetAvatar().url;
-      localStorage.setItem(AVATAR_STORAGE_KEY, avatar);
+    const saved = localStorage.getItem(AVATAR_STORAGE_KEY);
+    const resolved = resolveAvatarUrlFromSync(saved);
+    if (resolved) {
+      return resolved;
     }
+    const avatar = getRandomPresetAvatar().url;
+    localStorage.setItem(AVATAR_STORAGE_KEY, avatar);
     return avatar;
   };
 
@@ -112,10 +118,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const resolvedName =
               user.displayName ||
               (user.isAnonymous ? pendingGuestNameRef.current || 'Convidado' : 'Usuário');
-            let resolvedPhotoURL = user.photoURL;
+            let resolvedPhotoURL = resolveAvatarUrlFromSync(user.photoURL);
             if (user.isAnonymous && !resolvedPhotoURL) {
               resolvedPhotoURL = getSavedOrRandomAvatar();
-              updateProfile(user, { photoURL: resolvedPhotoURL }).catch(() => {});
+              const compactPhotoURL = serializeAvatarUrlForSync(resolvedPhotoURL);
+              if (compactPhotoURL) {
+                updateProfile(user, { photoURL: compactPhotoURL }).catch(() => {});
+              }
             }
             setCurrentUser({
               uid: user.uid,
@@ -230,10 +239,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     pendingGuestNameRef.current = trimmedName;
     try {
       const userCredential = await signInAnonymously(auth);
-      await updateProfile(userCredential.user, {
-        displayName: trimmedName,
-        photoURL: avatar,
-      });
+      const compactAvatar = serializeAvatarUrlForSync(avatar);
+      try {
+        await updateProfile(userCredential.user, {
+          displayName: trimmedName,
+          ...(compactAvatar ? { photoURL: compactAvatar } : {}),
+        });
+      } catch (profileErr) {
+        console.warn('Erro ao atualizar perfil do convidado no Firebase Auth:', profileErr);
+      }
 
       setCurrentUser({
         uid: userCredential.user.uid,
@@ -282,9 +296,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (!isGoogleAccount && (effectiveName !== currentUser.displayName || photoURL !== undefined)) {
       try {
+        const compactPhoto = photoURL !== undefined ? serializeAvatarUrlForSync(photoURL) : undefined;
         await updateProfile(auth.currentUser, {
           ...(effectiveName !== currentUser.displayName ? { displayName: effectiveName } : {}),
-          ...(photoURL !== undefined ? { photoURL: photoURL || '' } : {}),
+          ...(photoURL !== undefined ? { photoURL: compactPhoto || '' } : {}),
         });
       } catch (err) {
         console.warn('Erro ao atualizar perfil no Firebase Auth:', err);
