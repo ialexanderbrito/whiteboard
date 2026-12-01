@@ -1,16 +1,17 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { 
-  ShieldAlert, 
-  Clock, 
-  RotateCw, 
-  ArrowLeft, 
-  Sparkles
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  Loader2,
+  RotateCw,
+  ShieldAlert,
 } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
+import { MirioLogo } from '@/components/layout/MirioLogo';
+import { ThemeToggle } from '@/components/layout/ThemeToggle';
+import { Footer } from '@/components/layout/Footer';
 import type { Board, CurrentUser } from '@/types/board';
-import { boardService } from '@/services/boardService';
+import { boardService, cleanBoardId } from '@/services/boardService';
 
 interface WaitingRoomScreenProps {
   board: Board;
@@ -27,6 +28,17 @@ const getInitials = (name?: string | null): string => {
   return name.substring(0, 2).toUpperCase();
 };
 
+const formatCooldown = (seconds: number): string => {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+};
+
+/**
+ * Sala de Espera ("Antessala"): silêncio tipográfico sem caixa pesada sobre
+ * papel arquitetural pontilhado — mantém a espera leve, transparente e em
+ * conformidade estrita com LGPD (nunca expõe nome ou status do proprietário).
+ */
 export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
   board,
   currentUser,
@@ -69,21 +81,21 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
       return Math.max(0, 120 - elapsed);
     };
 
-    const initialTimer = setTimeout(() => {
+    const initialTimer = window.setTimeout(() => {
       setCooldownRemaining(calculateRemaining());
     }, 0);
 
-    const timer = setInterval(() => {
+    const timer = window.setInterval(() => {
       const left = calculateRemaining();
       setCooldownRemaining(left);
       if (left <= 0) {
-        clearInterval(timer);
+        window.clearInterval(timer);
       }
     }, 1000);
 
     return () => {
-      clearTimeout(initialTimer);
-      clearInterval(timer);
+      window.clearTimeout(initialTimer);
+      window.clearInterval(timer);
     };
   }, [requestStatus, currentRequest?.respondedAt]);
 
@@ -99,127 +111,132 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
     }
   };
 
-  const formatCooldown = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
-
   const isRejected = requestStatus === 'rejected';
+  const shortBoardId = cleanBoardId(board.id);
 
   return (
-    <div className="relative min-h-screen w-full flex flex-col items-center justify-center bg-background p-4 text-center select-none overflow-hidden">
-      {/* Grade de fundo suave com vinheta atmosférica */}
-      <div className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(#e4e4e7_1px,transparent_1px)] dark:bg-[radial-gradient(#27272a_1px,transparent_1px)] [background-size:24px_24px] opacity-60" />
-      <div className="pointer-events-none fixed inset-0 z-0 bg-gradient-to-t from-background via-transparent to-background/80" />
+    <div className="relative h-screen h-[100dvh] w-full flex flex-col justify-between bg-background text-foreground overflow-hidden select-none selection:bg-foreground selection:text-background">
+      {/* Papel Arquitetural Pontilhado Silencioso */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(#e4e4e7_1px,transparent_1px)] dark:bg-[radial-gradient(#27272a_1px,transparent_1px)] [background-size:24px_24px] opacity-55"
+      />
 
-      {/* Card Central Glassmórfico com acabamento refinado */}
-      <div className="relative z-10 w-full max-w-md rounded-2xl border border-border/80 bg-card/90 backdrop-blur-xl p-8 shadow-2xl text-center space-y-6 animate-in fade-in-50 zoom-in-95 duration-200">
-        
-        {/* Radar / Sonar de espera animado estilo Emil Kowalski */}
-        <div className="relative mx-auto size-20 flex items-center justify-center">
-          {!isRejected ? (
-            <>
-              {/* Anéis pulsantes concêntricos */}
-              <span className="absolute inset-0 rounded-full bg-primary/10 animate-ping opacity-60" style={{ animationDuration: '2.5s' }} />
-              <span className="absolute inset-2 rounded-full bg-primary/15 animate-pulse" style={{ animationDuration: '1.8s' }} />
-              <div className="relative size-14 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg shadow-primary/20">
-                <Clock className="size-7 animate-spin" style={{ animationDuration: '12s' }} />
-              </div>
-            </>
-          ) : (
-            <div className="size-16 rounded-full bg-destructive/10 text-destructive flex items-center justify-center border border-destructive/20 shadow-inner">
-              <ShieldAlert className="size-8" />
-            </div>
-          )}
-        </div>
+      {/* Cabeçalho Minimalista */}
+      <header className="relative z-10 flex h-12 w-full shrink-0 items-center justify-between px-4 sm:px-8">
+        <button
+          type="button"
+          onClick={onBackToDashboard}
+          className="invite-logo-btn flex items-center cursor-pointer"
+          aria-label="Voltar ao workspace"
+        >
+          <MirioLogo variant="compact" className="h-6 w-auto" />
+        </button>
 
-        {/* Título e Explicação estritamente em conformidade com privacidade / LGPD */}
-        <div className="space-y-2">
-          <Badge 
-            variant="outline" 
-            className="px-2.5 py-0.5 text-[11px] font-medium tracking-wide uppercase bg-muted/50 border-border/80 text-muted-foreground gap-1.5 inline-flex items-center"
-          >
-            <Sparkles className="size-3 text-primary" />
-            Sala de Espera
-          </Badge>
+        <ThemeToggle />
+      </header>
 
-          <h2 className="text-xl font-bold tracking-tight text-foreground">
-            {isRejected ? 'Entrada não autorizada' : 'Aguardando aprovação'}
-          </h2>
-
-          <p className="text-xs text-muted-foreground leading-relaxed px-2">
-            {isRejected ? (
-              <>
-                Sua solicitação de acesso não foi aprovada pelo proprietário do quadro.
-              </>
-            ) : (
-              <>
-                Aguardando aprovação do proprietário ao quadro...
-              </>
-            )}
+      {/* Conteúdo Principal: Silêncio Tipográfico sem Caixa ("Antessala") */}
+      <main className="relative z-10 flex flex-1 items-center justify-center px-6 py-4 overflow-y-auto">
+        <div className="animate-invite-reveal flex w-full max-w-[440px] flex-col items-center text-center">
+          <p className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
+            {isRejected ? 'Acesso negado' : 'Sala de espera'} · #b/{shortBoardId}
           </p>
-        </div>
 
-        {/* Cartão de Identidade apenas do próprio visitante solicitante */}
-        <div className="rounded-xl border border-border/60 bg-muted/30 p-3.5 text-left">
-          <div className="flex items-center gap-3">
-            <Avatar className="size-9 border border-border/80 shadow-sm shrink-0">
-              {currentUser.photoURL && <AvatarImage src={currentUser.photoURL} alt={currentUser.displayName} />}
-              <AvatarFallback 
-                className="text-xs font-semibold text-white" 
+          <h1 className="mt-3 text-3xl sm:text-[2rem] font-bold tracking-tight leading-[1.12] text-foreground">
+            {isRejected ? 'Entrada não autorizada' : 'Aguardando aprovação'}
+          </h1>
+
+          <p className="mt-2.5 max-w-[360px] text-sm text-muted-foreground leading-relaxed">
+            {isRejected
+              ? 'Sua solicitação de acesso não foi aprovada pelo proprietário do quadro.'
+              : 'Aguardando aprovação do proprietário ao quadro...'}
+          </p>
+
+          {/* Trilho linear silencioso enquanto aguarda, ou status de cooldown quando recusado */}
+          <div className="mt-6 w-full max-w-[260px]">
+            {!isRejected ? (
+              <div
+                aria-hidden="true"
+                className="relative h-[2px] w-full overflow-hidden rounded-full bg-border/80"
+              >
+                <div className="animate-mirio-beam absolute inset-y-0 left-0 w-1/3 rounded-full bg-foreground" />
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-2 rounded-full border border-destructive/25 bg-destructive/10 px-3 py-1 text-xs text-destructive">
+                <ShieldAlert className="size-3.5 shrink-0" />
+                <span className="tabular-nums">
+                  {cooldownRemaining > 0
+                    ? `Libera nova tentativa em ${formatCooldown(cooldownRemaining)}`
+                    : 'Liberado para tentar novamente'}
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Identidade inline apenas do visitante solicitante (LGPD) */}
+          <div className="mt-7 inline-flex max-w-full items-center gap-2.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-left shadow-2xs">
+            <Avatar className="size-6 shrink-0 border border-border/80">
+              {currentUser.photoURL && (
+                <AvatarImage src={currentUser.photoURL} alt={currentUser.displayName} />
+              )}
+              <AvatarFallback
+                className="text-[10px] font-semibold text-white"
                 style={{ backgroundColor: currentUser.color || '#3b82f6' }}
               >
                 {getInitials(currentUser.displayName)}
               </AvatarFallback>
             </Avatar>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-foreground truncate">
-                  {currentUser.displayName}
-                </span>
-                <span className="text-[10px] px-1.5 py-0.2 rounded bg-primary/10 text-primary font-medium">
-                  Você
-                </span>
-              </div>
-              <p className="text-[11px] text-muted-foreground truncate">
-                {currentUser.email || (currentUser.isAnonymous ? 'Convidado via link' : 'Usuário')}
-              </p>
-            </div>
+            <span className="truncate text-xs font-medium text-foreground max-w-[160px]">
+              {currentUser.displayName}
+            </span>
+            <span className="truncate font-mono text-[10px] text-muted-foreground max-w-[150px]">
+              · {currentUser.email || (currentUser.isAnonymous ? 'Convidado via link' : 'Usuário')}
+            </span>
           </div>
-        </div>
 
-        {/* Botões de Ação */}
-        <div className="space-y-2 pt-2">
-          {isRejected && (
+          {/* Ações */}
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5">
+            {isRejected && (
+              <Button
+                type="button"
+                disabled={cooldownRemaining > 0 || isRetrying}
+                onClick={handleRetryRequest}
+                className="invite-cta h-9 gap-2 px-4 text-xs font-semibold shadow-none"
+              >
+                {isRetrying ? (
+                  <>
+                    <Loader2 className="size-3.5 animate-spin" />
+                    <span>Reenviando...</span>
+                  </>
+                ) : (
+                  <>
+                    <RotateCw className="size-3.5" />
+                    <span className="tabular-nums">
+                      {cooldownRemaining > 0
+                        ? `Tentar novamente em ${formatCooldown(cooldownRemaining)}`
+                        : 'Pedir permissão novamente'}
+                    </span>
+                  </>
+                )}
+              </Button>
+            )}
+
             <Button
               type="button"
-              variant="default"
-              size="sm"
-              disabled={cooldownRemaining > 0 || isRetrying}
-              onClick={handleRetryRequest}
-              className="w-full text-xs font-medium transition-transform duration-150 active:scale-[0.97]"
+              variant="outline"
+              onClick={onBackToDashboard}
+              className="invite-cta h-9 gap-2 bg-background px-4 text-xs font-medium shadow-none"
             >
-              <RotateCw className={`size-3.5 mr-1.5 ${isRetrying ? 'animate-spin' : ''}`} />
-              {cooldownRemaining > 0 
-                ? `Tentar novamente em ${formatCooldown(cooldownRemaining)}` 
-                : 'Pedir permissão novamente'}
+              <ArrowLeft className="size-3.5" />
+              <span>Voltar ao workspace</span>
             </Button>
-          )}
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onBackToDashboard}
-            className="w-full text-xs font-medium border-border/80 text-muted-foreground hover:text-foreground transition-transform duration-150 active:scale-[0.97]"
-          >
-            <ArrowLeft className="size-3.5 mr-1.5" />
-            Voltar ao Workspace
-          </Button>
+          </div>
         </div>
+      </main>
 
-      </div>
+      {/* Rodapé Oficial Mirio */}
+      <Footer contextText="SALA DE ESPERA • CONTROLE DE ACESSO" />
     </div>
   );
 };
